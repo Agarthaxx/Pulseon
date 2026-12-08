@@ -25,7 +25,7 @@ Lis d'abord `CLAUDE.md` en entier : chaque piège y est daté et mesuré.
 
 - `PulseonCore` reste pur : ni SwiftUI ni SwiftData.
 - `entity` / `entityName` interdits dans un `@Model`. Pas de `!` dans un
-  prédicat SwiftData (`??` à la place). Pas d'`@Attribute(.unique)` (CloudKit).
+  prédicat SwiftData (`??` à la place). Pas d'`@Attribute(.unique)`, inutile.
 - Pas d'écriture en base à chaque tick : seulement sur de vrais événements.
 - Jamais de `Calendar` dans une boucle chaude, jamais `* 86 400` : les journées
   de changement d'heure font 23 ou 25 h.

@@ -231,14 +231,15 @@ montre *quand*.**
 4. **Une lecture qui échoue se dit.** Un tiret ou un message, jamais un zéro.
 5. **Le marqueur d'instant courant n'existe que sur aujourd'hui.** Une journée
    passée est entièrement jouée.
-6. **Jamais une piste par appareil.** *(Tenu par `RailLayout` depuis le
-   2026-08-19.)* Critique d'Arthur — « à plusieurs devices
+6. **Jamais une piste par appareil.** Critique d'Arthur — « à plusieurs devices
    c'est illisible » — et elle est structurelle, pas esthétique : ça allonge
    l'écran et transforme les simultanéités en mur dès le troisième appareil. Sur
    l'écran du jour, l'anneau règle la question : un appareil de plus est un arc
    de plus, la hauteur ne bouge pas. Une future timeline devra tenir la même
-   contrainte (un rail unique divisé en hauteur, cf. `RailLayout` dans la PR #22
-   non mergée).
+   contrainte. **Une piste par *app* n'est pas une piste par appareil** : la
+   chronologie de 2026-12-08 range les lignes par app, la télé sans app nommée
+   n'y est qu'une ligne parmi d'autres, et le rail unique qui tenait cette règle
+   a été retiré parce qu'il ne disait pas *quoi* tournait.
 7. **Aucune comparaison ne juge.** Pulseon mesure l'usage, il ne dit pas si c'est
    bien : pas de rouge sur un dépassement de moyenne, ce serait transformer un
    miroir en juge.
@@ -342,10 +343,11 @@ Ce qu'elle a déjà trouvé, et qu'aucun test ni compilateur ne signalait :
 - Une étiquette « PLAYSTATIO/N » coupée, et une grille horaire qui partait de
   midi — **un `ZStack` de rectangles d'un point ne mesure qu'un point de large**.
 
-## Sur iOS, le piège s'inverse
+## Une app Mac, pas une page web
 
-Le réflexe « faire du beau design » pousse à importer des habitudes web dans une
-app native, et ça se voit immédiatement. Une app iOS crédible respecte SF Pro, les
-matériaux système, Dynamic Type et les safe areas. La distinction se joue ensuite
-sur **un** élément signature — ici le rail de la journée — pas sur une
-réinvention des conventions.
+Pulseon est une app Mac et seulement une app Mac (2026-12-08). Le réflexe
+« faire du beau design » pousse à importer des habitudes web, et ça se voit
+immédiatement : une app native crédible respecte SF Pro, les matériaux système
+et le thème clair/sombre. La distinction se joue ensuite sur **un** élément
+signature — ici l'anneau de la journée — pas sur une réinvention des
+conventions.
