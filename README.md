@@ -3,8 +3,8 @@
 > Je voulais savoir combien de temps je passe devant un écran. Pas juste mon Mac : ma télé,
 > ma PS5, tout. Et je voulais une app que j'aie **envie** d'ouvrir.
 
-Une app macOS native, écrite en Swift, que j'ai construite en binôme avec Claude entre le
-14 et le 25 août 2026. C'est un projet perso — pas un exercice, pas un produit à vendre :
+Une app macOS native, écrite en Swift, que je construis en binôme avec Claude depuis le
+14 août 2026. C'est un projet perso — pas un exercice, pas un produit à vendre :
 elle tourne sur ma machine tous les jours.
 
 ---
@@ -49,9 +49,18 @@ arrivée en graphique à colonnes, je l'ai refusée : *si c'est en colonne, auta
 l'ancienne app*. Le rond tient les deux échelles — un grand anneau pour la semaine, sept
 petits pour les journées — et c'est ce qui fait que Pulseon ressemble à Pulseon.
 
+Depuis décembre, tout tient dans une fenêtre fixe de 1280 × 720 : noire et blanche, avec un
+seul bleu électrique, et elle suit le thème clair ou sombre du Mac. Une languette au bord
+droit de l'écran s'ouvre au survol pour donner le total et l'app du moment sans ouvrir la
+fenêtre.
+
 | | |
 |---|---|
 | ![La semaine](Docs/ecran-semaine.png) | ![La chronologie](Docs/ecran-chronologie.png) |
+
+La chronologie a été refaite sur mes vraies données : une ligne par app, et un morceau par
+période d'usage. Dans ma vraie base, Ghostty fait 92 sessions dans une journée, dont 87 de
+moins de deux minutes ; un trait par session donnait une poussière illisible.
 
 Un truc auquel je tiens : **l'app ne juge pas**. La première maquette avait un objectif
 quotidien (« / 5h Daily Goal »), un badge « On Track », un score « objectif tenu 6 jours
@@ -71,9 +80,11 @@ l'architecture et de la moitié des tests.
 - **« Pas branchée » n'est pas « zéro ».** Un jour où le collecteur était éteint s'affiche
   en cercle pointillé et « — ». Un vrai zéro mesuré s'affiche en point plein. Un jour à
   venir ne se dessine pas du tout. Quatre états, pas deux.
-- **Je n'invente jamais un horaire.** L'API PlayStation ne donne qu'un compteur cumulé, sans
-  heures. Sa durée est donc affichée hors du rail, en pointillés, sous un filet « sans
-  horaire connu ». La poser à midi parce que ça remplirait mieux le dessin, ce serait mentir.
+- **Je n'invente jamais un horaire.** C'est ce qui a fait partir la PlayStation : son API ne
+  donnait qu'un compteur cumulé, sans heures, et la poser à midi parce que ça remplirait
+  mieux le dessin, ce serait mentir. Elle est branchée sur la télé, donc son temps est déjà
+  mesuré, avec de vrais horaires — sous le nom « Télé », parce que la télé ne dit pas quelle
+  entrée HDMI est active, et que je ne le devine pas.
 - **On tronque, on n'arrondit pas.** Afficher « 1 h » à 59 min 40, c'est annoncer du temps
   qui n'a pas eu lieu.
 - **Sous-compter est permis, inventer non.** Quand la télé s'éteint entre deux relevés, on
@@ -94,7 +105,7 @@ fois pendant 1h15 »*.
 
 Autant le dire clairement : **le code est écrit par Claude. La direction, les arbitrages et
 la revue sont de moi.** Je fonctionne avec lui comme un tech lead avec son dev — il livre, il
-me signale ce qui est discutable, et il ne merge jamais à ma place. 148 commits, 49 pull
+me signale ce qui est discutable, et il ne merge jamais à ma place. 205 commits, 62 pull
 requests que j'ai relues et mergées, une branche par feature.
 
 Ce que ça veut dire concrètement, c'est que mon travail est ailleurs que dans la syntaxe :
@@ -121,12 +132,12 @@ L'autre (« je n'ai pas de raison de l'ouvrir »), c'est encore mon chantier.
 
 ### Les trois outils qui m'ont fait gagner le plus de temps
 
-**Une doc qui est la mémoire du projet, pas sa description.** Le `CLAUDE.md` fait 138 Ko et
-il est relu à chaque nouvelle session. Il ne décrit presque pas ce que le code fait — ça, ça
-se lit dans le code. Il ne contient que le **pourquoi** : ce qu'on a essayé, ce qu'on a
-mesuré, ce qu'on a écarté et ce qu'il ne faut pas reproposer. C'est ce qui empêche de repayer
-deux fois la même erreur, et c'est de loin le meilleur investissement que j'aie fait sur ce
-projet.
+**Une doc qui est la mémoire du projet, pas sa description.** Le `CLAUDE.md` est relu à
+chaque nouvelle session. Il ne décrit presque pas ce que le code fait — ça, ça se lit dans le
+code. Il ne contient que le **pourquoi** : ce qu'on a mesuré, ce qu'on a écarté et ce qu'il
+ne faut pas reproposer. C'est ce qui empêche de repayer deux fois la même erreur. Il a fini
+par peser 2 700 lignes de récit de séances ; je l'ai fait ramener à 340 lignes de décisions
+encore vraies. Le récit, git le garde déjà.
 
 **Regarder les écrans, pas seulement les tester.** Un script rend n'importe quelle vue
 SwiftUI en PNG sans lancer l'app (la lancer ouvrirait un second collecteur sur la même base).
@@ -204,11 +215,10 @@ projet vient d'un relevé fait chez moi, télé allumée puis éteinte, pas d'un
 
 ## Ce qui n'est pas fait, et pourquoi
 
-- **L'app iPhone, la synchro CloudKit et le widget** butent sur le même mur : le compte
-  Apple Developer payant. Les vues sont déjà écrites pour les deux plateformes — le paquet
-  d'interface n'a pas le droit d'appeler AppKit, justement pour ça.
-- **Le collecteur PlayStation** est écrit et attend un jeton qu'on ne peut extraire qu'à la
-  main d'un navigateur.
+- **Pas d'app iPhone.** C'est une décision, prise en décembre : Pulseon est une app Mac. Pas
+  de synchro CloudKit, pas de compte Apple Developer payant.
+- **Pas de PlayStation à part.** Retirée le 1er septembre : la PS5 est branchée sur la télé,
+  son temps y est déjà mesuré.
 - **La télé n'est mesurable que depuis chez moi.** Ce n'est pas un bug : mon Mac est le seul
   collecteur du projet, et il part avec moi — le suivi Mac s'arrête déjà quand je pars.
 - **Je ne veux pas la commercialiser.** J'y ai pensé au début, j'ai tranché : elle reste pour
@@ -225,8 +235,8 @@ l'ouvrir ». Une app-miroir, on l'a déjà vue. Ce qui donne envie de revenir, c
 1. **L'année en anneaux** — 365 petits ronds, un par jour. L'objet qu'on ouvre pour le
    plaisir.
 2. **La fiche d'une app** — cliquer sur « Xcode » n'importe où et voir son total, son
-   évolution, ses horaires. Aujourd'hui rien n'est cliquable : c'est ce qui ferait passer
-   l'app de papier peint à chose qu'on interroge.
+   évolution, ses horaires. Aujourd'hui seuls les jours de la semaine s'ouvrent au clic :
+   c'est ce qui ferait passer l'app de papier peint à chose qu'on interroge.
 3. **La grille heure × jour** — la seule idée de la liste qui m'apprendrait quelque chose
    que je ne sais pas déjà.
 
@@ -235,12 +245,12 @@ l'ouvrir ». Une app-miroir, on l'a déjà vue. Ce qui donne envie de revenir, c
 ## Sous le capot
 
 ```
-PulseonCore    1 737 l.  Swift pur, sans SwiftUI ni SwiftData : les modèles et toute
+PulseonCore    1 534 l.  Swift pur, sans SwiftUI ni SwiftData : les modèles et toute
                          l'agrégation. Testable en ligne de commande, sans simulateur.
-PulseonUI      4 658 l.  Les vues. Interdiction d'y toucher à AppKit — ce sont les mêmes
-                         vues qui serviront à l'app iOS.
-PulseonMacKit  2 848 l.  Le macOS : collecteurs, persistance SwiftData, sondes réseau.
-PulseonMac       367 l.  Le point d'entrée et rien d'autre.
+PulseonUI      3 051 l.  Les vues. Sans AppKit : c'est ce qui permet de les rendre en
+                         PNG hors écran pour les regarder avant de livrer.
+PulseonMacKit  2 885 l.  Le macOS : collecteurs, persistance SwiftData, sondes réseau.
+PulseonMac       462 l.  Le point d'entrée et rien d'autre.
 ```
 
 L'app **est** le collecteur : un agent de barre de menu qui tourne en continu, sans fenêtre
@@ -252,12 +262,12 @@ tiers n'est appelé.
 |---|---|---|
 | **Mac** | en production | app active + inactivité clavier/souris + assertion vidéo |
 | **Télé (Samsung)** | en production | API HTTP locale de la télé, qui sait aussi nommer l'app affichée |
-| **PlayStation** | codé, bloqué | API non-officielle PSN, compteur cumulé par jeu |
+| **PlayStation** | retirée | branchée sur la télé : son temps y est déjà compté |
 | **iPhone** | écarté | Apple ne donne aucun accès aux chiffres bruts à une app tierce |
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # Xcode complet requis
-swift build && swift test          # 240 tests, 20 suites, tous verts
+swift build && swift test          # 209 tests, 20 suites, tous verts
 
 ./Scripts/preview.sh               # rend les vues en PNG et les ouvre
 ./Scripts/build-app.sh             # fabrique Pulseon.app, sans projet Xcode
@@ -265,10 +275,10 @@ swift build && swift test          # 240 tests, 20 suites, tous verts
 
 | | |
 |---|---|
-| Code | 9 610 lignes de Swift, 4 paquets |
-| Tests | 3 999 lignes, **240 tests**, 20 suites |
-| Historique | 148 commits, 49 PR relues et mergées, 11 jours |
-| Données réelles | 3 572 sessions mesurées sur ma machine |
+| Code | 7 932 lignes de Swift, 4 paquets |
+| Tests | 3 500 lignes, **209 tests**, 20 suites |
+| Historique | 205 commits, 62 PR relues et mergées, depuis le 14 août |
+| Données réelles | 28 391 sessions mesurées sur ma machine |
 
 ---
 
@@ -298,8 +308,7 @@ Deux choses à savoir avant de te lancer :
   accusent le code alors que le coupable est la toolchain.
 - **Seul le Mac marche tout seul.** Le reste est branché sur mon salon à moi. Si tu veux
   aller plus loin, commence par ta télé : le collecteur interroge son API locale, il n'y a
-  qu'un réglage à lui donner, et c'est de loin la source la plus simple à adapter. La
-  PlayStation, elle, attend un jeton qu'on ne peut extraire qu'à la main d'un navigateur.
+  qu'un réglage à lui donner, et c'est de loin la source la plus simple à adapter.
 
 Tes données restent chez toi : la base vit dans `~/Library/Application Support/Pulseon/`, et
 tu peux tout ressortir en CSV ou en JSON depuis le menu de l'app.

@@ -340,9 +340,11 @@ MainActor.assumeIsolated {
         -> some View
     {
         let palette = PulseonTheme.palette(for: scheme)
+        let title: String
+        if case .loaded(let period) = load { title = period.title } else { title = "" }
         return VStack(spacing: 0) {
             CompactHeader(
-                screen: .constant(.week), title: "1 – 7 déc. 2026", canGoForward: canGoForward,
+                screen: .constant(.week), title: title, canGoForward: canGoForward,
                 palette: palette, onPrevious: {}, onNext: {}
             )
             if case .loaded(let period) = load {
