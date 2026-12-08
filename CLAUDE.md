@@ -648,6 +648,33 @@ c'est l'écran le plus vu et le seul jamais dessiné) et **la grille heure × jo
 (« tu es sur ton Mac entre 14 h et 18 h, la télé après 21 h ») — le seul de la
 liste qui apprendrait à Arthur quelque chose qu'il ne sait pas déjà.
 
+### La languette du bord de l'écran (2026-12-08)
+
+Une **languette** lumineuse, toujours visible au milieu du bord droit. Le
+curseur posé dessus 0,15 s la fait **s'étirer jusqu'à devenir le panneau** :
+total du jour, ce qui occupe l'écran depuis une minute, pouls, trois premières
+apps. Un clic ouvre la fenêtre ; le panneau se referme quand le curseur part.
+Bord droit parce que le bas porte le Dock masqué et le coin bas-droit une Note
+rapide sur la machine d'Arthur.
+
+Une première version — une bande invisible et un panneau de verre qui glissait
+en fondu — a été écartée par Arthur : la forme et l'apparition ne disaient pas
+« futuriste ». Ce qu'il voulait, c'est que **la languette devienne le
+panneau**, sans saut.
+
+- **Une seule forme qui change de taille** (`EdgeDock`), jamais deux vues qui
+  se remplacent. Le contenu se compose ensuite en cascade, le total monte, le
+  pouls se trace — une fois, puis plus rien ne bouge.
+- **La fenêtre ne grandit qu'au moment d'ouvrir** (`EdgeReveal`). Au repos elle
+  fait 12 × 160 points : une fenêtre de la taille du panneau prendrait les clics
+  de tout ce qu'elle couvre, même transparente — `ignoresMouseEvents = false`
+  est posé exprès pour que la marge autour de la languette réagisse.
+- **Pas de moniteur global de la souris**, et le panneau ne s'active jamais.
+- **La journée n'est lue que panneau ouvert** : au repos, rien ne dépend du tick.
+- **La lueur est une forme à part, derrière la carte.** Posée sur la carte, elle
+  passait aussi sous le contour et éclaircissait l'intérieur en un rectangle
+  flou — trouvé en PNG.
+
 ### La fenêtre compacte et l'identité noire (2026-12-08)
 
 Refonte demandée par Arthur : une fenêtre fixe de **1280 × 720, sans barre de

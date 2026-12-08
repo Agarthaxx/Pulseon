@@ -573,3 +573,23 @@ let emptyCompactDay = DayPresentation(
 for (name, presented) in [("dense", denseDay), ("vide", emptyCompactDay), ("passee", pastDay)] {
     shoot(compact(presented, scheme: .dark), size: CompactWindow.size, named: "pulseon-compact-\(name)")
 }
+
+// MARK: - La languette du bord de l'écran
+
+for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+    let palette = PulseonTheme.palette(for: scheme)
+    for (state, open) in [("repos", false), ("ouvert", true)] {
+        let dock = EdgeDockState()
+        dock.isOpen = open
+        shoot(
+            EdgeDock(state: dock, palette: palette) {
+                EdgePanel(day: editorialDay, palette: palette)
+            }
+            .frame(width: 420, height: 520)
+            .background(palette.groundGradient)
+            .environment(\.colorScheme, scheme)
+            .environment(\.appIcons, demoIcons),
+            size: CGSize(width: 420, height: 520), named: "pulseon-bord-\(state)-\(name)"
+        )
+    }
+}
