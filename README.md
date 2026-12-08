@@ -42,7 +42,7 @@ et des sources qui ne savent dire qu'un total), et l'idée que la donnée est le
 
 ## Ce que je voulais voir à l'écran
 
-![L'écran du jour](Docs/ecran-jour.png)
+![La fenêtre de Pulseon, et la languette ouverte au bord droit de l'écran](Docs/vitrine-sombre.png)
 
 L'anneau, c'est ma signature. Quand la première version de l'écran de la semaine est
 arrivée en graphique à colonnes, je l'ai refusée : *si c'est en colonne, autant garder
@@ -53,6 +53,8 @@ Depuis décembre, tout tient dans une fenêtre fixe de 1280 × 720 : noire et bl
 seul bleu électrique, et elle suit le thème clair ou sombre du Mac. Une languette au bord
 droit de l'écran s'ouvre au survol pour donner le total et l'app du moment sans ouvrir la
 fenêtre.
+
+![Le même écran en thème clair](Docs/vitrine-clair.png)
 
 | | |
 |---|---|
