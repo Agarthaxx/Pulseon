@@ -17,7 +17,7 @@ merge lui-même.
 
 ## Règles qu'on oublie, et qui ont toutes déjà coûté
 
-- `PulseonUI` n'importe **jamais** AppKit  : c'est ce qui permet de les rendre en PNG hors écran.
+- `PulseonUI` n'importe **jamais** AppKit : c'est ce qui permet de les rendre en PNG hors écran.
 - Ne jamais afficher un chiffre ou un horaire non mesuré. Tronquer, jamais
   arrondir. « Pas branchée » n'est pas « zéro ». Un pourcentage non nul ne
   s'affiche jamais « 0 % ».
