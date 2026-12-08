@@ -88,9 +88,47 @@ struct PulseonApp: App {
 /// est alors un seul texte aux yeux du système.
 private struct MenuBarLabel: View {
     let engine: CollectionEngine
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Text("\(Image(systemName: engine.menuBarSymbol)) \(engine.menuBarTitle)")
+            // Le libellé vit aussi longtemps que l'agent : c'est le seul
+            // endroit toujours présent qui tienne `openWindow`.
+            .onAppear { installEdge() }
+    }
+
+    private func installEdge() {
+        guard edgeReveal == nil else { return }
+        let engine = engine
+        let openWindow = openWindow
+        let reveal = EdgeReveal(onOpen: {
+            engine.browser.goToToday()
+            DockPresence.shared.prepareForWindow()
+            openWindow(id: DashboardWindow.id)
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }, content: {
+            EdgePanelHost(engine: engine)
+        })
+        reveal.start()
+        edgeReveal = reveal
+    }
+}
+
+/// Tenu pour toute la vie du processus : la bande du bord doit survivre à
+/// toute vue qui l'a installée.
+@MainActor private var edgeReveal: EdgeReveal?
+
+/// Le contenu du panneau du bord : la journée en cours, relue au tick.
+private struct EdgePanelHost: View {
+    let engine: CollectionEngine
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let palette = PulseonTheme.palette(for: scheme)
+        if let day = engine.todayPresentation() {
+            EdgePanel(day: day, palette: palette)
+                .environment(\.appIcons, engine.browser.appIcons)
+        }
     }
 }
 

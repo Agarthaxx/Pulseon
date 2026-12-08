@@ -145,6 +145,16 @@ public final class DayBrowser {
         }
     }
 
+    /// Une journée déjà agrégée, présentée comme celle de la fenêtre — sans
+    /// comparaison, qui coûte des requêtes. Sert au panneau du bord de l'écran.
+    public func present(_ digest: DayDigest, dayStart: Date, now: Date) -> DayPresentation {
+        let next = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        return DayPresentation(
+            digest: digest, dayStart: dayStart, dayLength: next.timeIntervalSince(dayStart),
+            now: now, categories: categories(of: digest), today: now
+        )
+    }
+
     /// À quoi la journée a servi.
     ///
     /// Le classement se décide ici et non dans le cœur : `PulseonCore` ne sait
