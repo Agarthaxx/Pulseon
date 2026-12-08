@@ -75,7 +75,7 @@ private struct DayRing: View {
         VStack(spacing: 7) {
             Text(valueLabel)
                 .font(.system(size: 10).monospacedDigit())
-                .foregroundStyle(day.isToday ? palette.gold : palette.inkFaint)
+                .foregroundStyle(day.isToday ? palette.accent : palette.inkFaint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
@@ -134,7 +134,7 @@ private struct DayRing: View {
 
     private var labelColor: Color {
         if day.isFuture { return palette.inkFaint.opacity(0.5) }
-        return day.isToday ? palette.gold : palette.inkSoft
+        return day.isToday ? palette.accent : palette.inkSoft
     }
 }
 

@@ -3,72 +3,37 @@ import SwiftUI
 
 /// La palette, résolue pour une apparence donnée.
 ///
-/// Une **valeur** et non une collection de constantes globales, parce que la
-/// maquette d'Arthur existe en clair *et* en sombre (écran 5). Une couleur en
-/// `static let` ne peut pas suivre l'apparence du système, et `PulseonUI`
-/// n'a pas le droit d'appeler AppKit pour la résoudre — ces vues doivent
-/// compiler telles quelles pour l'app iOS.
+/// Une valeur et non des constantes : elle suit l'apparence du Mac, et
+/// `PulseonUI` n'a pas le droit d'appeler AppKit pour la résoudre.
+///
+/// **Noir et blanc, une seule couleur**, arrêté le 2026-12-08 sur planche
+/// (« identité noire, futuriste, type Tesla, SpaceX »). Le Mac porte l'encre,
+/// la télé le bleu ; l'or a disparu avec la direction éditoriale.
 public struct PulseonPalette: Sendable {
-    /// Le fond de la fenêtre.
     public let ground: Color
-    /// Les deux bouts de son dégradé.
-    ///
-    /// **Un fond n'est pas une couleur, c'est une lumière.** Arthur, le
-    /// 2026-08-24 : « je vois plus un truc du style gris cassé avec un dégradé
-    /// sympa plutôt que blanc blanc ». Un aplat clair se lit « page web par
-    /// défaut » ; une variation verticale, même faible, donne au fond une
-    /// direction — donc un haut et un bas, donc une page.
-    ///
-    /// Ils sont **écrits en clair et non dérivés du fond par opacité** : la
-    /// même leçon que les teintes de catégorie, où éclaircir par transparence
-    /// donnait un olive sali.
     public let groundTop: Color
     public let groundDeep: Color
-    /// Une carte posée dessus.
     public let surface: Color
     /// Un creux : fond de jauge, piste vide de l'anneau.
     public let sunken: Color
-    /// Un filet de séparation.
     public let hairline: Color
 
     public let ink: Color
     public let inkSoft: Color
     public let inkFaint: Color
 
-    /// L'or de la maquette. Il ne décore pas : il désigne du temps mesuré.
-    public let gold: Color
-    /// Le bleu nuit qui lui répond dans l'anneau et l'icône.
-    public let navy: Color
+    /// La seule couleur de l'identité.
+    public let accent: Color
+    public let accentSoft: Color
 
-    /// Les deux bouts du dégradé d'or, celui de l'icône.
-    ///
-    /// **Une couleur unie n'a pas l'air métallique**, et c'est ce qui manquait
-    /// à la première implémentation de la maquette : Arthur l'a vue « bien
-    /// moins premium ». Un métal se lit à sa variation de clarté sur la
-    /// surface, jamais à sa teinte moyenne.
-    public let goldLight: Color
-    public let goldDeep: Color
-    public let navyLight: Color
-    public let navyDeep: Color
-
-    /// L'ombre portée des cartes. Elle est *portée par la profondeur*, pas
-    /// décorative : c'est elle qui décolle une carte du fond, ce que l'écart de
-    /// gris seul ne faisait pas assez sur un fond aussi sombre.
+    /// L'intensité de la lueur des traits de données. Nulle en clair : sur du
+    /// blanc, un halo salit au lieu de briller.
+    public let glow: Double
     public let shadow: Color
 
-    /// Le fond, du haut vers le bas.
-    ///
-    /// Vertical et non diagonal : un fond en diagonale a un sens de lecture,
-    /// donc il désigne un coin — et rien ici n'a à être désigné. La verticale
-    /// est la seule direction qu'une page a déjà.
     public var groundGradient: LinearGradient {
-        LinearGradient(
-            colors: [groundTop, ground, groundDeep],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        LinearGradient(colors: [groundTop, ground, groundDeep], startPoint: .top, endPoint: .bottom)
     }
-
 }
 
 public enum PulseonTheme {
@@ -76,65 +41,39 @@ public enum PulseonTheme {
         scheme == .dark ? dark : light
     }
 
-    /// Le sombre de l'écran 5 de la maquette, et de l'icône : un bleu nuit
-    /// presque noir, jamais un gris neutre.
     public static let dark = PulseonPalette(
-        ground: Color(red: 0.035, green: 0.045, blue: 0.075),
-        groundTop: Color(red: 0.055, green: 0.068, blue: 0.106),
-        groundDeep: Color(red: 0.020, green: 0.027, blue: 0.049),
-        surface: Color(red: 0.075, green: 0.090, blue: 0.133),
-        sunken: Color(red: 0.129, green: 0.153, blue: 0.204),
-        hairline: Color(red: 0.180, green: 0.208, blue: 0.271),
-        ink: Color(red: 0.973, green: 0.980, blue: 0.992),
-        inkSoft: Color(red: 0.655, green: 0.694, blue: 0.761),
-        inkFaint: Color(red: 0.435, green: 0.475, blue: 0.549),
-        gold: Color(red: 0.839, green: 0.690, blue: 0.361),
-        navy: Color(red: 0.322, green: 0.435, blue: 0.718),
-        goldLight: Color(red: 0.949, green: 0.859, blue: 0.612),
-        goldDeep: Color(red: 0.639, green: 0.478, blue: 0.180),
-        navyLight: Color(red: 0.482, green: 0.588, blue: 0.851),
-        navyDeep: Color(red: 0.157, green: 0.243, blue: 0.510),
-        shadow: Color.black.opacity(0.55)
+        ground: Color(red: 0.020, green: 0.024, blue: 0.031),
+        groundTop: Color(red: 0.055, green: 0.067, blue: 0.094),
+        groundDeep: Color(red: 0, green: 0, blue: 0),
+        surface: Color(red: 0.039, green: 0.047, blue: 0.067),
+        sunken: Color(red: 0.067, green: 0.075, blue: 0.094),
+        hairline: Color(red: 0.110, green: 0.122, blue: 0.149),
+        ink: Color(red: 0.957, green: 0.961, blue: 0.969),
+        inkSoft: Color(red: 0.604, green: 0.620, blue: 0.659),
+        inkFaint: Color(red: 0.420, green: 0.435, blue: 0.471),
+        accent: Color(red: 0.357, green: 0.510, blue: 1.000),
+        accentSoft: Color(red: 0.616, green: 0.706, blue: 1.000),
+        glow: 1,
+        shadow: Color.black.opacity(0.6)
     )
 
-    /// Le clair : **du papier, pas du blanc**.
-    ///
-    /// Arthur, le 2026-08-24 : « je vois plus un truc du style gris cassé avec
-    /// un dégradé sympa plutôt que blanc blanc ». Le fond valait #F1F2F5, un
-    /// gris très clair et **froid** : à côté d'une fenêtre du système il passait
-    /// pour du blanc, et l'éditoriale — qui se revendique *page* et non tableau
-    /// de bord — s'appuyait sur un fond de navigateur par défaut.
-    ///
-    /// **Choisi sur planche**, trois gris cassés rendus côte à côte sur sa
-    /// fenêtre : l'ivoire chaud (retenu), un greige neutre et une ardoise
-    /// froide. Les deux autres ont été supprimés le jour du choix — une option
-    /// qui survit à la décision qu'elle servait devient une dette, même leçon
-    /// que `PulseonSkin` et `RingScale`.
-    ///
-    /// L'ivoire est aussi le seul des trois qui **s'accorde à l'or**, lequel est
-    /// déjà un ocre : sur un fond froid, un titre à l'or tire vers le jaune
-    /// sale. Un fond chaud ne lui demande pas de se défendre.
-    ///
-    /// L'encre est **neutre et non bleutée**, contrairement à avant : une encre
-    /// froide sur un papier chaud se voit — c'est deux températures qui se
-    /// contredisent sur le même écran.
+    /// Un gris froid presque blanc : un blanc pur sur toute une fenêtre éblouit
+    /// et paraît vide. Le bleu est plus profond qu'en sombre pour rester lisible
+    /// en petit texte sur du blanc.
     public static let light = PulseonPalette(
-        ground: Color(red: 0.953, green: 0.933, blue: 0.894),
-        groundTop: Color(red: 0.980, green: 0.969, blue: 0.945),
-        groundDeep: Color(red: 0.906, green: 0.875, blue: 0.816),
-        surface: Color(red: 0.996, green: 0.992, blue: 0.984),
-        sunken: Color(red: 0.898, green: 0.878, blue: 0.839),
-        hairline: Color(red: 0.847, green: 0.820, blue: 0.769),
-        ink: Color(red: 0.075, green: 0.078, blue: 0.086),
-        inkSoft: Color(red: 0.361, green: 0.345, blue: 0.310),
-        inkFaint: Color(red: 0.549, green: 0.525, blue: 0.482),
-        gold: Color(red: 0.647, green: 0.494, blue: 0.141),
-        navy: Color(red: 0.106, green: 0.204, blue: 0.435),
-        goldLight: Color(red: 0.859, green: 0.729, blue: 0.365),
-        goldDeep: Color(red: 0.478, green: 0.345, blue: 0.078),
-        navyLight: Color(red: 0.216, green: 0.353, blue: 0.620),
-        navyDeep: Color(red: 0.059, green: 0.129, blue: 0.302),
-        shadow: Color(red: 0.055, green: 0.055, blue: 0.063).opacity(0.13)
+        ground: Color(red: 0.969, green: 0.973, blue: 0.980),
+        groundTop: Color(red: 1, green: 1, blue: 1),
+        groundDeep: Color(red: 0.933, green: 0.941, blue: 0.953),
+        surface: Color(red: 1, green: 1, blue: 1),
+        sunken: Color(red: 0.894, green: 0.902, blue: 0.918),
+        hairline: Color(red: 0.855, green: 0.867, blue: 0.886),
+        ink: Color(red: 0.039, green: 0.043, blue: 0.051),
+        inkSoft: Color(red: 0.290, green: 0.306, blue: 0.341),
+        inkFaint: Color(red: 0.420, green: 0.435, blue: 0.471),
+        accent: Color(red: 0.184, green: 0.357, blue: 0.906),
+        accentSoft: Color(red: 0.435, green: 0.561, blue: 0.941),
+        glow: 0,
+        shadow: Color.black.opacity(0.10)
     )
 
     // MARK: Les appareils
@@ -146,8 +85,8 @@ public enum PulseonTheme {
     /// œil daltonien.
     public static func color(for device: Device, in palette: PulseonPalette) -> Color {
         switch device {
-        case .mac: palette.navy
-        case .tv: Color(red: 0.427, green: 0.616, blue: 0.612)
+        case .mac: palette.ink
+        case .tv: palette.accent
         }
     }
 
@@ -169,14 +108,14 @@ public enum PulseonTheme {
         for category: AppCategory, in palette: PulseonPalette
     ) -> (light: Color, base: Color) {
         switch category {
-        case .development: (palette.navyLight, palette.navy)
-        case .game: (palette.goldLight, palette.gold)
+        case .development: (palette.ink, palette.inkSoft)
+        case .game:
+            (Color(red: 0.949, green: 0.859, blue: 0.612), Color(red: 0.839, green: 0.690, blue: 0.361))
         // La télé porte **la couleur de son appareil**, pas une teinte de
         // catégorie : c'est le même vert-de-gris que son arc dans l'anneau du
         // haut et que sa pastille dans la légende. Un rond de catégorie qui parle d'un écran doit se rattacher à
         // cet écran d'un coup d'œil, sans redescendre lire un libellé.
-        case .tv:
-            (Color(red: 0.573, green: 0.769, blue: 0.765), Color(red: 0.427, green: 0.616, blue: 0.612))
+        case .tv: (palette.accentSoft, palette.accent)
         case .web:
             (Color(red: 0.529, green: 0.741, blue: 0.910), Color(red: 0.286, green: 0.518, blue: 0.741))
         case .communication:
@@ -195,13 +134,8 @@ public enum PulseonTheme {
         for device: Device, in palette: PulseonPalette
     ) -> (light: Color, base: Color, deep: Color) {
         switch device {
-        case .mac: (palette.navyLight, palette.navy, palette.navyDeep)
-        case .tv:
-            (
-                Color(red: 0.573, green: 0.769, blue: 0.765),
-                Color(red: 0.427, green: 0.616, blue: 0.612),
-                Color(red: 0.243, green: 0.400, blue: 0.396)
-            )
+        case .mac: (palette.ink, palette.ink, palette.inkSoft)
+        case .tv: (palette.accentSoft, palette.accent, palette.accent)
         }
     }
 
@@ -284,7 +218,7 @@ public enum PulseonTheme {
     /// d'instrument, direction abandonnée. La chasse fixe des chiffres reste,
     /// pour qu'un total qui défile ne tremble pas.
     public static func readout(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .semibold).monospacedDigit()
+        .system(size: size, weight: .thin).monospacedDigit()
     }
 
     /// L'unité collée au grand nombre, plus petite et plus grise.
@@ -302,7 +236,11 @@ public enum PulseonTheme {
     /// n'entoure pas ses rubriques : c'est ce titre seul, gros et à l'or, qui
     /// dit « nouvelle rubrique ». Une hiérarchie qui hésite ne se lit pas comme
     /// une hiérarchie.
-    public static let blockTitle = Font.system(size: 21, weight: .bold)
+    public static let blockTitle = Font.system(size: 11, weight: .semibold).width(.expanded)
+
+    /// Le libellé d'un relevé : petites capitales larges, à la SpaceX. Réservé
+    /// aux étiquettes ; un texte courant en capitales espacées ne se lit plus.
+    public static let label = Font.system(size: 10, weight: .semibold).width(.expanded)
 
     /// Le libellé d'une ligne de liste.
     ///

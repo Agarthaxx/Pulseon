@@ -105,8 +105,8 @@ struct PulseCurve: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                PulseonTheme.markViolet.opacity(0.38),
-                                PulseonTheme.markBlue.opacity(0.05),
+                                palette.accent.opacity(0.28),
+                                palette.accent.opacity(0),
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -114,7 +114,7 @@ struct PulseCurve: View {
                     )
 
                 path.stroke(
-                    PulseonTheme.markPulse,
+                    palette.ink,
                     style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
                 )
 
