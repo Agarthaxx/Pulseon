@@ -695,6 +695,10 @@ du Mac. Détail des règles dans la skill `pulseon-design`.
   zéro affirmerait un zéro.
 - Semaine et Chronologie gardent leur page, dans la même fenêtre ; leurs
   proportions vivent dans `PageLayout`.
+- **La barre de titre masquée garde sa place dans la zone sûre.** Sans
+  `.ignoresSafeArea()` sur la racine, la fenêtre mesurait 1280 × 748 — relevé
+  par `CGWindowListCopyWindowInfo`, invisible en PNG puisque `ImageRenderer`
+  n'a pas de barre de titre.
 
 ### La direction artistique : éditoriale, arrêtée le 2026-08-24 (remplacée le 2026-12-08)
 

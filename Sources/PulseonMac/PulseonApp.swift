@@ -258,6 +258,10 @@ private struct DashboardWindow: View {
         // s'étire à la place offerte, et avec `.contentSize` la fenêtre
         // aurait alors suivi la taille mémorisée de l'ancienne fenêtre.
         .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+        // La barre de titre masquée garde sa place dans la zone sûre : sans
+        // ça, la fenêtre mesurait 720 + 28 points, une bande vide en haut.
+        // L'en-tête est dessiné pour accueillir les feux de la fenêtre.
+        .ignoresSafeArea()
         // **Le mouvement n'est allumé qu'ici.** Partout ailleurs — previews,
         // rendus hors écran — les vues se dessinent complètes. Voir
         // `PulseonMotion`.
