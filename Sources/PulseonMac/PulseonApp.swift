@@ -101,14 +101,15 @@ private struct MenuBarLabel: View {
         guard edgeReveal == nil else { return }
         let engine = engine
         let openWindow = openWindow
-        let reveal = EdgeReveal(onOpen: {
-            engine.browser.goToToday()
-            DockPresence.shared.prepareForWindow()
-            openWindow(id: DashboardWindow.id)
-            NSApplication.shared.activate(ignoringOtherApps: true)
-        }, content: {
-            EdgePanelHost(engine: engine)
-        })
+        let reveal = EdgeReveal { state in
+            EdgeRoot(state: state, engine: engine) {
+                edgeReveal?.close()
+                engine.browser.goToToday()
+                DockPresence.shared.prepareForWindow()
+                openWindow(id: DashboardWindow.id)
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
+        }
         reveal.start()
         edgeReveal = reveal
     }
@@ -118,16 +119,24 @@ private struct MenuBarLabel: View {
 /// toute vue qui l'a installée.
 @MainActor private var edgeReveal: EdgeReveal?
 
-/// Le contenu du panneau du bord : la journée en cours, relue au tick.
-private struct EdgePanelHost: View {
+/// La languette et son panneau. La journée n'est lue que panneau ouvert :
+/// au repos, rien ici ne dépend du tick de la seconde.
+private struct EdgeRoot: View {
+    let state: EdgeDockState
     let engine: CollectionEngine
+    let onOpen: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let palette = PulseonTheme.palette(for: scheme)
-        if let day = engine.todayPresentation() {
-            EdgePanel(day: day, palette: palette)
-                .environment(\.appIcons, engine.browser.appIcons)
+        EdgeDock(state: state, palette: palette) {
+            if let day = engine.todayPresentation() {
+                EdgePanel(day: day, palette: palette)
+                    .environment(\.appIcons, engine.browser.appIcons)
+                    .environment(\.pulseonMotion, true)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onOpen)
+            }
         }
     }
 }
