@@ -118,9 +118,18 @@ public struct CompactDay: View {
                     .frame(width: 600)
                 VStack(alignment: .leading, spacing: 28) {
                     CompactFacts(day: day, palette: palette)
-                    CompactApps(apps: apps, palette: palette, hover: $hover)
+                    if apps.isEmpty {
+                        Text(day.digest.hasMeasuredSource
+                             ? "Aucune app ce jour-là."
+                             : "Le collecteur ne tournait pas ce jour-là.")
+                            .font(.system(size: 15))
+                            .foregroundStyle(palette.inkSoft)
+                    } else {
+                        CompactApps(apps: apps, palette: palette, hover: $hover)
+                    }
                     Spacer(minLength: 0)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 34)
                 .padding(.trailing, 40)
                 .padding(.leading, 10)
@@ -423,6 +432,9 @@ struct CompactPulse: View {
             GeometryReader { geometry in
                 let size = geometry.size
                 ZStack(alignment: .topLeading) {
+                    // Une journée non mesurée n'a pas de courbe : une ligne à
+                    // zéro affirmerait un zéro que personne n'a mesuré.
+                    if day.digest.hasMeasuredSource {
                     PulseShape(intensities: pulse.intensities, closed: true)
                         .fill(LinearGradient(colors: [palette.accentSoft.opacity(0.22), palette.accentSoft.opacity(0)], startPoint: .top, endPoint: .bottom))
                     PulseShape(intensities: pulse.intensities, closed: false)
@@ -434,6 +446,7 @@ struct CompactPulse: View {
                             .stroke(palette.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                             .shadow(color: palette.accentSoft.opacity(palette.glow), radius: 6)
                             .mask(spansMask(for: focused.name, width: size.width))
+                    }
                     }
                 }
                 .frame(width: size.width, height: size.height)

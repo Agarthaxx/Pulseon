@@ -88,3 +88,14 @@ struct WeightedColumns: Layout {
         return content + spacing * CGFloat(max(0, subviews.count - 1))
     }
 }
+
+/// Les proportions des écrans en page : la semaine et la chronologie.
+public enum PageLayout {
+    /// La colonne bornée, quand la fenêtre est trop étroite pour la grille.
+    static let columnWidth: CGFloat = 720
+    /// En dessous, la grille cède la place à la colonne.
+    public static let gridMinimumWidth: CGFloat = 980
+    public static let leadingWeight: CGFloat = 57
+    public static let trailingWeight: CGFloat = 43
+    static let gridRingDiameter: CGFloat = 236
+}

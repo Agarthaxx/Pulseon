@@ -77,10 +77,10 @@ struct WeightedColumnsTests {
     /// toutes les tailles de fenêtre où la grille est retenue.
     @Test("La case de l'anneau reste la plus large")
     func ringCellStaysWidest() {
-        for window in [DayDashboardContent.gridMinimumWidth, 1200, 1512, 2560] as [CGFloat] {
+        for window in [PageLayout.gridMinimumWidth, 1200, 1512, 2560] as [CGFloat] {
             let columns = widths(
                 window,
-                [DayDashboardContent.leadingWeight, DayDashboardContent.trailingWeight]
+                [PageLayout.leadingWeight, PageLayout.trailingWeight]
             )
             #expect(columns[0] > columns[1], "à \(window) points")
         }

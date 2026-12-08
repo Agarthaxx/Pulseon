@@ -95,7 +95,7 @@ private struct MenuBarLabel: View {
 }
 
 /// La fenêtre du dashboard, et rien d'autre : elle relit la journée à
-/// l'ouverture et chaque minute, puis laisse `DayDashboard` dessiner.
+/// l'ouverture et chaque minute, puis laisse `CompactDay` dessiner.
 private struct DashboardWindow: View {
     static let id = "dashboard"
 

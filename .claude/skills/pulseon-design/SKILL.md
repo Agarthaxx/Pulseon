@@ -7,7 +7,29 @@ description: Les règles de dessin non négociables de Pulseon et l'état de sa 
 
 À charger **avant** de toucher à une vue.
 
-## La direction artistique : éditoriale, arrêtée le 2026-08-24
+## La direction artistique : noire, arrêtée le 2026-12-08
+
+**Elle remplace l'éditoriale** (décrite plus bas, gardée pour son historique).
+Demande d'Arthur : « identité noire, futuriste, type Typology, Tesla, SpaceX »,
+dans une fenêtre fixe « taille client League of Legends » plutôt qu'une page.
+
+- **Noir et blanc, une seule couleur** : un bleu électrique (`accent`), qui
+  désigne la télé et le survol. **L'or est retiré** partout ; seuls les jeux
+  gardent une teinte propre.
+- **Capitales élargies et espacées** (`label`, `blockTitle`) pour les libellés,
+  chiffres en `.thin` pour les grands nombres.
+- **Une lueur** (`palette.glow`) en sombre seulement : en clair elle vaut 0.
+- **Le thème suit le Mac**, clair ou sombre, sans réglage.
+- **La journée tient dans 1280 × 720 sans défiler** (`CompactDay`) : anneau à
+  gauche, faits et cinq apps à droite, pouls en pied.
+- **Le survol est la seule interactivité**, et il ne montre que du mesuré :
+  l'arc d'un appareil prend le centre de l'anneau, le pouls dit quelle app
+  occupait l'instant (`DayDigest.dominantMoment`) dans une bulle de verre, une
+  app allume ses moments sur le pouls (`spans(of:)`).
+
+Les règles ci-dessous restent vraies, sauf ce qui parle de l'or.
+
+## L'ancienne direction : éditoriale, du 2026-08-24 au 2026-12-08
 
 **Choisie par Arthur sur planche**, trois directions rendues côte à côte sur la
 même journée : « j'adore la editorial sombre/light ». Elle **remplace le

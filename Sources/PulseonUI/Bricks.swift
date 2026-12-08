@@ -3,7 +3,7 @@ import SwiftUI
 
 // Les briques de dessin communes aux écrans.
 //
-// Elles vivaient dans `DayDashboard`, seul écran de l'app. L'écran de la
+// Elles vivaient dans l'ancien écran du jour. L'écran de la
 // semaine réutilise exactement la même carte, la même jauge et la même
 // pastille : les recopier aurait fait diverger deux dessins censés être le
 // même, et « la donnée est le design » suppose qu'une même forme veuille
@@ -336,43 +336,6 @@ struct DevicesCard: View {
                         // une affirmation ; ici on n'a rien mesuré.
                         UnpluggedRow(device: lane.device, palette: palette)
                     }
-                }
-            }
-        }
-    }
-}
-
-/// La correspondance entre une couleur et un appareil.
-///
-/// Les cartes du dessous portent déjà les mêmes pastilles, mais un anneau sans
-/// légende à portée de regard oblige à descendre pour savoir ce que dit sa
-/// couleur — et c'est précisément la couleur qu'on est censé lire d'un coup
-/// d'œil. Ne montre que les appareils qui ont du temps : légender une source
-/// absente ajouterait du bruit sans rien dire.
-/// La légende des couleurs d'appareil, **en colonne**.
-///
-/// Sert la case principale en fenêtre large, où l'anneau laissait ~420 points
-/// de vide de chaque côté. Les mêmes faits, rangés à sa droite : la durée y est
-/// alignée à droite, donc les trois chiffres se comparent d'un coup d'œil, ce
-/// qu'une légende horizontale ne permet pas.
-struct DeviceLegendColumn: View {
-    let lanes: [Lane]
-    let palette: PulseonPalette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: PulseonSpace.tight) {
-            ForEach(lanes, id: \.device) { lane in
-                HStack(spacing: PulseonSpace.tight) {
-                    Circle()
-                        .fill(PulseonTheme.gradient(for: lane.device, in: palette))
-                        .frame(width: 9, height: 9)
-                    Text(lane.device.label)
-                        .font(PulseonTheme.row)
-                        .foregroundStyle(palette.inkSoft)
-                    Spacer(minLength: PulseonSpace.base)
-                    Text(DurationFormat.compact(lane.total))
-                        .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(palette.ink)
                 }
             }
         }

@@ -194,11 +194,8 @@ MainActor.assumeIsolated {
         }
 
         window.contentView = NSHostingView(
-            rootView: DayDashboard(
-                load: .loaded(presentation), canGoForward: false,
-                onPrevious: {}, onNext: {}, onToday: {}
-            )
-            .frame(minWidth: 720, minHeight: 560)
+            rootView: CompactDay(day: presentation, palette: PulseonTheme.dark)
+            .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
             .environment(\.pulseonMotion, motion)
             .overlay(alignment: .topTrailing) {
                 // Sonde : une animation perpétuelle *indépendante* du
@@ -254,10 +251,8 @@ MainActor.assumeIsolated {
         window.title = "Pulseon"
         window.animationBehavior = .documentWindow
         window.contentView = NSHostingView(
-            rootView: DayDashboard(
-                load: .loaded(presentation), canGoForward: false,
-                onPrevious: {}, onNext: {}, onToday: {}
-            ).frame(minWidth: 720, minHeight: 560)
+            rootView: CompactDay(day: presentation, palette: PulseonTheme.dark)
+                .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
         )
         window.makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
@@ -323,7 +318,7 @@ MainActor.assumeIsolated {
     // Dock, première construction de la barre de menus, premier rendu SwiftUI).
     print("""
 
-        MODE \(mode) — \(iterations) cycles, fenêtre 1512 × 949, vraie vue DayDashboard
+        MODE \(mode) — \(iterations) cycles, fenêtre 1512 × 949, vraie vue CompactDay
           FERMETURE  trou fil principal : \(stats(Array(closeGaps.dropFirst())))   [1er cycle : \(String(format: "%.1f ms", closeGaps[0]))]
                      images perdues     : \(closeDropped.dropFirst().map(String.init).joined(separator: ", "))   [1er : \(closeDropped[0])]
           RÉDUCTION  trou fil principal : \(stats(Array(miniGaps.dropFirst())))   [1er cycle : \(String(format: "%.1f ms", miniGaps[0]))]
