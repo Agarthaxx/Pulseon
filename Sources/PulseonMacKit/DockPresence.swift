@@ -47,8 +47,17 @@ public final class DockPresence {
         // `didBecomeKey` et pas seulement l'ouverture explicite, pour couvrir
         // toute fenêtre qu'on n'aurait pas ouverte soi-même.
         observers.append(
-            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
-                Task { @MainActor in DockPresence.shared.sync() }
+            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
+                let window = note.object as? NSWindow
+                Task { @MainActor in
+                    // La fenêtre a une taille fixe : le plein écran l'étirerait
+                    // sur tout l'écran, et macOS le restaure à la réouverture.
+                    if let window, window.styleMask.contains(.titled) {
+                        if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+                        window.collectionBehavior.insert(.fullScreenNone)
+                    }
+                    DockPresence.shared.sync()
+                }
             }
         )
 

@@ -207,6 +207,10 @@ private struct DashboardWindow: View {
                     .transition(.opacity)
             }
         }
+        // La taille est posée sur tout, écran de lancement compris : il
+        // s'étire à la place offerte, et avec `.contentSize` la fenêtre
+        // aurait alors suivi la taille mémorisée de l'ancienne fenêtre.
+        .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
         // **Le mouvement n'est allumé qu'ici.** Partout ailleurs — previews,
         // rendus hors écran — les vues se dessinent complètes. Voir
         // `PulseonMotion`.
