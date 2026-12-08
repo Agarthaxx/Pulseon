@@ -339,3 +339,7 @@ n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
   republier quand l'architecture bouge.
 - **Skills maison** : `pulseon-design` (règles et direction visuelle, à charger
   avant de toucher une vue) et `pulseon-preview` (rendre et regarder).
+- **Agents** (`.claude/agents/`) : `pulseon-front`, `pulseon-back`,
+  `pulseon-tests`, et `pulseon-security` (lecture seule). Chacun recopie les
+  pièges de son domaine : **une règle qui change ici change aussi dans l'agent
+  qui la recopie.**
