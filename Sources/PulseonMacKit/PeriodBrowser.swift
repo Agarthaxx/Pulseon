@@ -19,7 +19,7 @@ import PulseonUI
 public final class PeriodBrowser {
     /// Le premier jour de la semaine affichée, à minuit.
     public private(set) var weekStart: Date
-    public private(set) var load: WeekDashboard.Load
+    public private(set) var load: PeriodLoad
 
     private let store: SessionStore
     private let calendar: Calendar

@@ -336,25 +336,32 @@ MainActor.assumeIsolated {
         digest: weekDigest, days: days, categories: weekCategories)
 
     @MainActor
-    func weekView(_ load: WeekDashboard.Load, canGoForward: Bool, scheme: ColorScheme)
+    func weekView(_ load: PeriodLoad, canGoForward: Bool, scheme: ColorScheme)
         -> some View
     {
-        WeekDashboardContent(
-            load: load,
-            canGoForward: canGoForward,
-            palette: PulseonTheme.palette(for: scheme)
-        )
+        let palette = PulseonTheme.palette(for: scheme)
+        return VStack(spacing: 0) {
+            CompactHeader(
+                screen: .constant(.week), title: "1 – 7 déc. 2026", canGoForward: canGoForward,
+                palette: palette, onPrevious: {}, onNext: {}
+            )
+            if case .loaded(let period) = load {
+                CompactWeek(period: period, palette: palette)
+            }
+        }
+        .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+        .background(palette.groundGradient)
         .environment(\.colorScheme, scheme)
         .environment(\.appIcons, demoIcons)
     }
 
     shoot(
         weekView(.loaded(week), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 860, height: 1180), named: "pulseon-week-dark"
+        size: CompactWindow.size, named: "pulseon-week-dark"
     )
     shoot(
         weekView(.loaded(week), canGoForward: true, scheme: .light),
-        size: CGSize(width: 860, height: 1180), named: "pulseon-week-light"
+        size: CompactWindow.size, named: "pulseon-week-light"
     )
 
     // Une semaine dont rien n'a été mesuré : elle ne doit pas se lire « zéro ».
@@ -375,29 +382,33 @@ MainActor.assumeIsolated {
     )
     shoot(
         weekView(.loaded(emptyWeek), canGoForward: true, scheme: .dark),
-        size: CGSize(width: 860, height: 620), named: "pulseon-week-empty"
+        size: CompactWindow.size, named: "pulseon-week-empty"
     )
 
-    // La vraie fenêtre d'Arthur : 1512 points de large.
-    shoot(
-        weekView(.loaded(week), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 1512, height: 949), named: "pulseon-week-wide"
-    )
 }
 
 // MARK: - La chronologie
 
 MainActor.assumeIsolated {
     @MainActor
-    func timeline(_ load: DayLoad, canGoForward: Bool, scheme: ColorScheme)
+    func timeline(_ load: DayLoad, canGoForward: Bool, scheme: ColorScheme, cursor: TimeInterval? = nil)
         -> some View
     {
-        DayTimelineContent(
-            load: load,
-            canGoForward: canGoForward,
-            palette: PulseonTheme.palette(for: scheme)
-        )
+        let palette = PulseonTheme.palette(for: scheme)
+        return VStack(spacing: 0) {
+            CompactHeader(
+                screen: .constant(.timeline), title: "Mar. 08 déc.", canGoForward: canGoForward,
+                palette: palette, onPrevious: {}, onNext: {}
+            )
+            if case .loaded(let day) = load {
+                CompactTimeline(day: day, palette: palette, cursor: cursor)
+            }
+        }
+        .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+        .background(palette.groundGradient)
         .environment(\.colorScheme, scheme)
+        .environment(\.appIcons, demoIcons)
+        .environment(\.pulseonGlass, false)
     }
 
     // **Après le dernier bloc de la journée, et c'est important.** Le jeu de
@@ -433,33 +444,31 @@ MainActor.assumeIsolated {
     )
 
     let mixedDay = DayPresentation(
-        digest: mixed, dayStart: dayStart, dayLength: day, now: now)
+        digest: mixed, dayStart: dayStart, dayLength: day, now: now,
+        categories: CategoryDigestBuilder(classify: assignment.category(for:entity:)).build(from: mixed))
 
     shoot(
         timeline(.loaded(mixedDay), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 860, height: 340), named: "pulseon-timeline-dark"
+        size: CompactWindow.size, named: "pulseon-timeline-dark"
+    )
+    shoot(
+        timeline(.loaded(mixedDay), canGoForward: false, scheme: .dark, cursor: 21.8 * 3600),
+        size: CompactWindow.size, named: "pulseon-timeline-survol"
     )
 
-    // À la taille de la fenêtre d'Arthur, pour se voir à côté des deux autres
-    // onglets passés en grille. La chronologie ne défilait déjà pas ; la
-    // question est seulement de savoir si sa colonne bornée détonne.
-    shoot(
-        timeline(.loaded(mixedDay), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 1512, height: 949), named: "pulseon-timeline-wide"
-    )
     shoot(
         timeline(.loaded(mixedDay), canGoForward: true, scheme: .light),
-        size: CGSize(width: 860, height: 340), named: "pulseon-timeline-light"
+        size: CompactWindow.size, named: "pulseon-timeline-light"
     )
 
     // Une journée passée : aucune tête de lecture, elle est entièrement jouée.
     let pastDay = DayPresentation(
         digest: digest, dayStart: dayStart.addingTimeInterval(-2 * day),
-        dayLength: day, now: nil, today: dayStart
+        dayLength: day, now: nil, categories: categories, today: dayStart
     )
     shoot(
         timeline(.loaded(pastDay), canGoForward: true, scheme: .dark),
-        size: CGSize(width: 860, height: 340), named: "pulseon-timeline-past"
+        size: CompactWindow.size, named: "pulseon-timeline-past"
     )
 
     // Rien de mesuré : ça ne doit pas se lire « journée à zéro ».
@@ -469,14 +478,9 @@ MainActor.assumeIsolated {
     )
     shoot(
         timeline(.loaded(emptyDay), canGoForward: true, scheme: .dark),
-        size: CGSize(width: 860, height: 260), named: "pulseon-timeline-empty"
+        size: CompactWindow.size, named: "pulseon-timeline-empty"
     )
 
-    // Étroite : la règle horaire doit s'alléger au lieu de s'empiler.
-    shoot(
-        timeline(.loaded(mixedDay), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 560, height: 340), named: "pulseon-timeline-narrow"
-    )
 }
 
 // MARK: - L'écran du jour à la taille de la fenêtre d'Arthur

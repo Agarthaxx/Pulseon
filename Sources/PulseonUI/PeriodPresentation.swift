@@ -7,6 +7,12 @@ import PulseonCore
 /// agréger, mais il ignore à quelles dates ses journées correspondent, laquelle
 /// est aujourd'hui, et lesquelles n'ont pas encore eu lieu. Les vues
 /// n'interrogent donc jamais le calendrier elles-mêmes.
+/// Une semaine lue, ou la raison pour laquelle elle n'a pas pu l'être.
+public enum PeriodLoad: Sendable {
+    case loaded(PeriodPresentation)
+    case failed(String)
+}
+
 public struct PeriodPresentation: Sendable {
     /// Une journée de la période, avec ce qu'il faut pour la dessiner.
     ///

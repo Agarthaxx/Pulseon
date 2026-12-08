@@ -185,8 +185,8 @@ private struct DashboardWindow: View {
             VStack(spacing: 0) {
                 CompactHeader(
                     screen: $screen,
-                    title: screen == .day ? Self.headerDate.string(from: browser.dayStart) : nil,
-                    canGoForward: browser.canGoForward,
+                    title: headerTitle,
+                    canGoForward: screen == .week ? periods.canGoForward : browser.canGoForward,
                     palette: palette,
                     onPrevious: goBack,
                     onNext: goForward
@@ -199,31 +199,35 @@ private struct DashboardWindow: View {
                         case .loaded(let day):
                             CompactDay(day: day, palette: palette)
                         case .failed(let reason):
-                            Text("Lecture impossible — \(reason)")
-                                .foregroundStyle(palette.inkSoft)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            failure(reason, palette: palette)
                         }
                     }
                     .id(browser.dayStart)
                     .transition(direction.transition)
                 case .week:
-                    WeekDashboard(
-                        load: periods.load,
-                        canGoForward: periods.canGoForward,
-                        onPrevious: { navigate(.backward, periods.goToPreviousWeek) },
-                        onNext: { navigate(.forward, periods.goToNextWeek) },
-                        onCurrent: { navigate(.forward, periods.goToCurrentWeek) }
-                    )
+                    Group {
+                        switch periods.load {
+                        case .loaded(let period):
+                            CompactWeek(period: period, palette: palette) { date in
+                                direction = .forward
+                                browser.go(to: date)
+                                withAnimation(PulseonMotion.slide) { screen = .day }
+                            }
+                        case .failed(let reason):
+                            failure(reason, palette: palette)
+                        }
+                    }
                     .id(periods.weekStart)
                     .transition(direction.transition)
                 case .timeline:
-                    DayTimeline(
-                        load: browser.load,
-                        canGoForward: browser.canGoForward,
-                        onPrevious: { navigate(.backward, browser.goToPreviousDay) },
-                        onNext: { navigate(.forward, browser.goToNextDay) },
-                        onToday: { navigate(.forward, browser.goToToday) }
-                    )
+                    Group {
+                        switch browser.load {
+                        case .loaded(let day):
+                            CompactTimeline(day: day, palette: palette)
+                        case .failed(let reason):
+                            failure(reason, palette: palette)
+                        }
+                    }
                     .id(browser.dayStart)
                     .transition(direction.transition)
                 }
@@ -274,6 +278,21 @@ private struct DashboardWindow: View {
     }
 
     /// Navigue, en retenant le sens pour la transition.
+    private var headerTitle: String {
+        switch screen {
+        case .day, .timeline: Self.headerDate.string(from: browser.dayStart)
+        case .week:
+            if case .loaded(let period) = periods.load { period.title } else { "Semaine" }
+        }
+    }
+
+    /// Une lecture qui échoue se dit, au lieu de passer pour une journée vide.
+    private func failure(_ reason: String, palette: PulseonPalette) -> some View {
+        Text("Lecture impossible — \(reason)")
+            .foregroundStyle(palette.inkSoft)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private static let headerDate: DateFormatter = {
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate("EEE dd MMM")

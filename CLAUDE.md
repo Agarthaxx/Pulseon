@@ -693,8 +693,12 @@ du Mac. Détail des règles dans la skill `pulseon-design`.
   La preview passe `\.pulseonGlass = false`, qui la remplace par un aplat.
 - **Une journée non mesurée n'a pas de courbe** dans le pouls : une ligne à
   zéro affirmerait un zéro.
-- Semaine et Chronologie gardent leur page, dans la même fenêtre ; leurs
-  proportions vivent dans `PageLayout`.
+- **Semaine et Chronologie suivent** (`CompactPages.swift`). La semaine reprend
+  l'anneau du jour (`RingFigure`, une journée ou une période, même dessin), des
+  faits écrits — jamais une moyenne tracée — et les sept journées en pied, qui
+  ouvrent le jour au clic. La chronologie garde le rail unique, puis une ligne
+  par app (`spans(of:)`) : *quand* chaque app a servi, pas seulement combien.
+  `WeekDashboard`, `DayTimeline`, `Bricks` et `WeightedColumns` sont supprimés.
 - **La barre de titre masquée garde sa place dans la zone sûre.** Sans
   `.ignoresSafeArea()` sur la racine, la fenêtre mesurait 1280 × 748 — relevé
   par `CGWindowListCopyWindowInfo`, invisible en PNG puisque `ImageRenderer`

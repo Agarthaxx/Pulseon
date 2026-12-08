@@ -57,20 +57,3 @@ public enum PulseonEditorial {
     /// lit comme une étiquette ; à 38 % il devient le sujet de l'écran.
     public static let readoutScale: CGFloat = 0.38
 }
-
-/// Le filet qui annonce un bloc.
-///
-/// Remplace le fond des cartes : c'est lui qui dit « nouvelle rubrique » là où
-/// les autres directions le disaient par un rectangle.
-struct BlockRule: View {
-    let palette: PulseonPalette
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-                .fill(palette.hairline.opacity(0.55))
-                .frame(height: 1)
-            Spacer(minLength: 0)
-        }
-    }
-}

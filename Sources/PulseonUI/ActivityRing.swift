@@ -1,134 +1,6 @@
 import PulseonCore
 import SwiftUI
 
-/// L'anneau de la journée : de quoi le temps était fait.
-///
-/// **Ce n'est pas un anneau de progression.** Il ne se remplit pas vers un
-/// objectif — il fait toujours le tour, et ses arcs sont des parts. La maquette
-/// d'Arthur portait un « / 5h Daily Goal » et un badge « On Track » ; ils ont
-/// été retirés à sa demande, la règle « aucune comparaison ne juge » ayant été
-/// confirmée en même temps que la direction visuelle. Le dessin est gardé, le
-/// jugement non.
-public struct ActivityRing: View {
-    public struct Segment: Identifiable {
-        public let id: String
-        public let value: TimeInterval
-        /// Les teintes de l'arc, de la plus claire à la plus sombre.
-        ///
-        /// **Un dégradé *angulaire*, pas linéaire.** Un dégradé linéaire ne se
-        /// voit que d'un arc à l'autre : sur une journée à un seul appareil —
-        /// le cas normal chez Arthur — l'anneau redevenait un aplat uni. Le
-        /// dégradé suit maintenant la courbe, donc il balaie même un cercle
-        /// entier d'une seule couleur.
-        public let tones: [Color]
-
-        public init(id: String, value: TimeInterval, tones: [Color]) {
-            self.id = id
-            self.value = value
-            self.tones = tones
-        }
-    }
-
-    /// La taille de l'anneau en colonne. La grille du tableau de bord le
-    /// grossit, parce que c'est sa case principale.
-    public static let defaultDiameter: CGFloat = 208
-
-    private let segments: [Segment]
-    private let total: TimeInterval?
-    private let caption: String
-    private let palette: PulseonPalette
-    private let diameter: CGFloat
-
-    /// - Parameter total: nil quand la lecture a échoué. Le centre affiche
-    ///   alors un tiret : zéro serait une affirmation, et on ne sait pas.
-    public init(
-        segments: [Segment],
-        total: TimeInterval?,
-        caption: String,
-        palette: PulseonPalette,
-        diameter: CGFloat = ActivityRing.defaultDiameter
-    ) {
-        self.segments = segments
-        self.total = total
-        self.caption = caption
-        self.palette = palette
-        self.diameter = diameter
-    }
-
-    /// Où en est l'enroulement, de 0 (rien) à 1 (le tour entier).
-    ///
-    /// Part à 1 et non à 0 : sans mouvement — une preview, un rendu hors écran
-    /// — l'anneau doit être **entièrement dessiné**, jamais vide. Voir
-    /// `PulseonMotion`.
-    @State private var drawn: Double = 1
-    @Environment(\.pulseonMotion) private var motion
-
-    private var thickness: CGFloat { diameter * 0.125 }
-
-    /// Ce qu'il reste au centre pour écrire.
-    private var coreDiameter: CGFloat { diameter - 2 * thickness }
-
-    public var body: some View {
-        ZStack {
-            // La piste : la journée reste lisible même quand rien n'a été
-            // mesuré, au lieu d'un vide qu'on prendrait pour un bug
-            // d'affichage.
-            Ring(
-                segments: segments,
-                thickness: thickness,
-                track: palette.sunken,
-                palette: palette,
-                drawn: drawn
-            )
-
-            center
-        }
-        .frame(width: diameter, height: diameter)
-        .onAppear(perform: unroll)
-        // L'ombre ne décore pas : elle décolle l'anneau de la carte, sans quoi
-        // les deux se lisent comme un seul aplat.
-        .shadow(color: palette.shadow.opacity(0.5), radius: 18, y: 6)
-    }
-
-    /// L'anneau se trace à l'ouverture. **Une seule fois** : il ne se rejoue pas
-    /// à chaque relecture minute, sans quoi l'écran clignoterait tout seul
-    /// pendant qu'on le regarde.
-    private func unroll() {
-        guard motion else { return }
-        drawn = 0
-        withAnimation(PulseonMotion.draw) { drawn = 1 }
-    }
-
-    /// Assez grand pour rester le premier élément lu, assez petit pour ne pas
-    /// toucher l'anneau qui l'entoure — d'où un calcul sur la place libre et
-    /// non sur le diamètre total.
-    private var readoutSize: CGFloat { coreDiameter * PulseonEditorial.readoutScale }
-
-    @ViewBuilder
-    private var center: some View {
-        VStack(spacing: 3) {
-            if let total {
-                // Le chiffre monte avec l'anneau. Il affiche donc, un instant,
-                // des valeurs qui n'ont pas été mesurées — toléré le temps d'un
-                // geste (0,5 s), et jamais dans la barre de menu, qui est le
-                // seul endroit où le total est lu en continu.
-                AnimatedReadout(
-                    total: total * drawn, size: readoutSize, palette: palette
-                )
-            } else {
-                Text("—")
-                    .font(PulseonTheme.readout(readoutSize))
-                    .foregroundStyle(palette.inkFaint)
-            }
-            Text(caption)
-                .font(PulseonTheme.caption)
-                .foregroundStyle(palette.inkSoft)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: coreDiameter * 0.92)
-    }
-}
-
 /// Une durée en grand, l'unité en petit et en gris.
 ///
 /// C'est le traitement de la maquette (« 3h 42m »), et il demande un
@@ -189,13 +61,22 @@ public struct DurationReadout: View {
     }
 }
 
+/// Une part d'anneau : sa valeur et ses teintes, de la plus claire à la plus
+/// sombre. Un dégradé *angulaire* suit la courbe, donc il se voit même sur un
+/// cercle entier d'une seule couleur.
+struct RingSegment: Identifiable {
+    let id: String
+    let value: TimeInterval
+    let tones: [Color]
+}
+
 /// Un anneau d'arcs, sans centre écrit.
 ///
 /// Sert le grand anneau d'un écran comme les petits ronds de la semaine : même
 /// découpage (`RingLayout`), mêmes précautions de dessin, à tous les diamètres.
 /// Les recopier aurait fait diverger deux dessins censés être le même.
 struct Ring: View {
-    let segments: [ActivityRing.Segment]
+    let segments: [RingSegment]
     let thickness: CGFloat
     /// La piste creuse derrière les arcs, ou nil pour ne pas en poser. La
     /// journée reste ainsi lisible même quand rien n'a été mesuré, au lieu d'un
