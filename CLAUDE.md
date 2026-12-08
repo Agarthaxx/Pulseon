@@ -2637,20 +2637,9 @@ Ne pas relancer la discussion iPhone sans relire la section contrainte.
 
 ### Agents (`.claude/agents/`)
 
-Créés le 2026-12-08, à la demande d'Arthur : quatre sous-agents de Claude Code,
-chacun avec les pièges de son domaine recopiés depuis ce fichier. On les appelle
-par leur nom (« demande à `pulseon-security` de relire la branche ») ou par
-`@`-mention.
-
-| Agent | Rôle | Peut écrire ? |
-|---|---|---|
-| `pulseon-front` | vues SwiftUI, UI/UX, preview PNG | oui |
-| `pulseon-back` | collecteurs, `PulseonCore`, SwiftData, perf, matériel | oui |
-| `pulseon-security` | sécurité et vie privée, rapport classé | **non**, lecture seule |
-| `pulseon-tests` | Swift Testing, couverture, suites qui plantent | oui |
-
-Un agent démarre sans le contexte de la conversation : ses consignes doivent
-suffire seules. **Quand une règle change ici, vérifier si un agent la recopie.**
+`pulseon-front`, `pulseon-back`, `pulseon-tests`, et `pulseon-security` (lecture
+seule). Chacun recopie les pièges de son domaine : **une règle qui change ici
+change aussi dans l'agent qui la recopie.**
 
 ### Installées via `npx skills add` (voir `skills-lock.json`)
 
