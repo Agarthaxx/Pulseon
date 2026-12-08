@@ -2,71 +2,94 @@ import AppKit
 import PulseonUI
 import SwiftUI
 
-/// Un panneau qui sort du bord droit de l'écran quand le curseur s'y attarde.
+/// La languette du bord droit de l'écran, et le panneau qu'elle devient.
 ///
-/// **Une bande invisible de deux points, pas une surveillance de la souris.**
-/// Un moniteur global recevrait chaque mouvement du curseur, toute la journée,
-/// pour un geste fait quelques fois. La bande ne réveille rien tant qu'on n'y
-/// entre pas. Son prix : elle prend les clics sur ces deux points.
+/// **Une seule petite fenêtre, pas une surveillance de la souris.** Un moniteur
+/// global recevrait chaque mouvement du curseur toute la journée pour un geste
+/// fait quelques fois. La fenêtre au repos ne fait que 12 × 160 points et ne
+/// réveille rien tant qu'on n'y entre pas. Son prix : elle prend les clics sur
+/// cette surface.
 ///
-/// **Le panneau n'active jamais Pulseon.** L'app qu'on utilise reste au premier
-/// plan : on regarde, on repart. Seul un clic ouvre la fenêtre.
+/// **Elle ne grandit qu'au moment d'ouvrir**, et rétrécit une fois la forme
+/// refermée : une fenêtre transparente de la taille du panneau prendrait les
+/// clics de tout ce qu'elle couvre.
 ///
-/// **Sa vue n'existe que le temps de l'affichage.** Elle lit la journée, qui
-/// change chaque seconde ; vivante dans une fenêtre cachée, elle se
-/// redessinerait pour personne.
+/// **Le panneau n'active jamais Pulseon** : l'app en cours garde le clavier.
 @MainActor
 public final class EdgeReveal {
-    /// Le temps d'attente contre le bord : assez pour ne pas sortir en passant,
-    /// ni en visant une barre de défilement.
-    static let dwell: TimeInterval = 0.3
+    /// Plus court qu'une zone invisible : la languette se voit, on la vise
+    /// exprès. Assez pour ne pas ouvrir en traversant.
+    static let dwell: TimeInterval = 0.15
     /// Le délai avant de refermer, pour pardonner un curseur qui déborde.
     static let linger: TimeInterval = 0.25
+    /// La durée du ressort de fermeture, avant de rendre la place.
+    static let settle: TimeInterval = 0.45
 
-    private let content: () -> AnyView
-    private let onOpen: () -> Void
-    private var trigger: NSPanel?
-    private var panel: NSPanel?
+    public let state = EdgeDockState()
+    private let root: (EdgeDockState) -> AnyView
+    private var window: NSPanel?
     private var pending: DispatchWorkItem?
     private var observer: NSObjectProtocol?
 
-    public init(onOpen: @escaping () -> Void, content: @escaping () -> some View) {
-        self.onOpen = onOpen
-        self.content = { AnyView(content()) }
+    public init(root: @escaping (EdgeDockState) -> some View) {
+        self.root = { AnyView(root($0)) }
     }
 
     public func start() {
-        guard trigger == nil else { return }
-        let strip = Self.makePanel()
-        let view = TrackingView()
-        view.onEnter = { [weak self] in self?.triggerEntered() }
-        view.onExit = { [weak self] in self?.scheduleHide() }
-        strip.contentView = view
-        // Presque transparente plutôt que transparente : un pixel entièrement
-        // transparent laisse passer la souris, et la bande ne verrait rien.
-        strip.backgroundColor = NSColor.black.withAlphaComponent(0.004)
-        strip.ignoresMouseEvents = false
-        trigger = strip
-        place()
-        strip.orderFrontRegardless()
+        guard window == nil else { return }
+        let panel = NSPanel(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered, defer: false
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .statusBar
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        // Explicitement : sinon les pixels transparents laissent passer la
+        // souris, et la marge autour de la languette ne la verrait pas.
+        panel.ignoresMouseEvents = false
+
+        let tracking = TrackingView()
+        tracking.onEnter = { [weak self] in self?.entered() }
+        tracking.onExit = { [weak self] in self?.scheduleClose() }
+        let host = NSHostingView(rootView: root(state))
+        host.autoresizingMask = [.width, .height]
+        tracking.addSubview(host)
+        panel.contentView = tracking
+        window = panel
+        place(open: false)
+        host.frame = tracking.bounds
+        panel.orderFrontRegardless()
 
         observer = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.place() }
+            MainActor.assumeIsolated { self.map { $0.place(open: $0.state.isOpen) } }
+        }
+    }
+
+    /// Ferme le panneau, par exemple après un clic qui ouvre la fenêtre.
+    public func close() {
+        pending?.cancel()
+        state.isArmed = false
+        guard state.isOpen else { return }
+        state.isOpen = false
+        schedule(after: Self.settle) { [weak self] in
+            guard let self, !self.state.isOpen else { return }
+            self.place(open: false)
         }
     }
 
     // MARK: Géométrie
 
-    /// La bande : le tiers central du bord droit, loin des coins actifs.
-    nonisolated static func triggerFrame(in screen: CGRect) -> CGRect {
-        let height = screen.height * 0.5
-        return CGRect(x: screen.maxX - 2, y: screen.midY - height / 2, width: 2, height: height)
-    }
-
-    /// Le panneau, collé au bord et centré sur la hauteur utile.
-    nonisolated static func panelFrame(size: CGSize, in screen: CGRect, visible: CGRect) -> CGRect {
+    /// La fenêtre, collée au bord droit et centrée sur la hauteur utile. Au
+    /// repos comme ouverte, le même centre : la languette ne bouge pas quand
+    /// la fenêtre grandit autour d'elle.
+    nonisolated static func frame(size: CGSize, in screen: CGRect, visible: CGRect) -> CGRect {
         CGRect(x: screen.maxX - size.width, y: visible.midY - size.height / 2,
                width: size.width, height: size.height)
     }
@@ -74,84 +97,37 @@ public final class EdgeReveal {
     /// L'écran de la barre de menu, celui qu'on regarde.
     private var screen: NSScreen? { NSScreen.screens.first }
 
-    private func place() {
-        guard let screen else { return }
-        trigger?.setFrame(Self.triggerFrame(in: screen.frame), display: false)
+    private func place(open: Bool) {
+        guard let screen, let window else { return }
+        let size = open ? EdgePanelMetrics.openWindow : EdgePanelMetrics.restingWindow
+        window.setFrame(Self.frame(size: size, in: screen.frame, visible: screen.visibleFrame), display: true)
     }
 
-    // MARK: Affichage
+    // MARK: Ouverture
 
-    private func triggerEntered() {
+    private func entered() {
         pending?.cancel()
-        guard panel == nil else { return }
+        guard !state.isOpen else { return }
         // Un glisser vers le bord n'est pas une demande : on déplace une
         // fenêtre, on ne veut rien voir sortir.
         guard NSEvent.pressedMouseButtons == 0 else { return }
-        schedule(after: Self.dwell) { [weak self] in self?.show() }
-    }
-
-    private func show() {
-        guard panel == nil, let screen else { return }
-        let size = EdgePanelMetrics.window
-        let frame = Self.panelFrame(size: size, in: screen.frame, visible: screen.visibleFrame)
-
-        let window = Self.makePanel()
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        let host = NSHostingView(rootView: content()
-            .frame(width: size.width, height: size.height, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture { [weak self] in self?.open() })
-        let tracking = TrackingView()
-        tracking.onEnter = { [weak self] in self?.pending?.cancel() }
-        tracking.onExit = { [weak self] in self?.scheduleHide() }
-        host.frame = CGRect(origin: .zero, size: size)
-        host.autoresizingMask = [.width, .height]
-        tracking.addSubview(host)
-        window.contentView = tracking
-
-        window.setFrame(frame.offsetBy(dx: 24, dy: 0), display: false)
-        window.alphaValue = 0
-        window.orderFrontRegardless()
-        panel = window
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.22
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            window.animator().setFrame(frame, display: true)
-            window.animator().alphaValue = 1
-        }
-    }
-
-    private func scheduleHide() {
-        schedule(after: Self.linger) { [weak self] in
-            guard let self else { return }
-            let mouse = NSEvent.mouseLocation
-            let inside = [self.panel?.frame, self.trigger?.frame]
-                .compactMap { $0 }
-                .contains { $0.insetBy(dx: -2, dy: -2).contains(mouse) }
-            if !inside { self.hide() }
-        }
-    }
-
-    private func hide() {
-        pending?.cancel()
-        guard let window = panel else { return }
-        panel = nil
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.16
-            window.animator().setFrame(window.frame.offsetBy(dx: 24, dy: 0), display: true)
-            window.animator().alphaValue = 0
-        }, completionHandler: {
-            MainActor.assumeIsolated {
-                window.orderOut(nil)
-                window.contentView = nil
-            }
-        })
+        state.isArmed = true
+        schedule(after: Self.dwell) { [weak self] in self?.open() }
     }
 
     private func open() {
-        hide()
-        onOpen()
+        guard !state.isOpen else { return }
+        place(open: true)
+        state.isOpen = true
+    }
+
+    private func scheduleClose() {
+        schedule(after: Self.linger) { [weak self] in
+            guard let self, let window = self.window else { return }
+            if !window.frame.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation) {
+                self.close()
+            }
+        }
     }
 
     private func schedule(after delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
@@ -159,20 +135,6 @@ public final class EdgeReveal {
         let item = DispatchWorkItem { MainActor.assumeIsolated { action() } }
         pending = item
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
-    }
-
-    private static func makePanel() -> NSPanel {
-        let panel = NSPanel(
-            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered, defer: false
-        )
-        panel.isOpaque = false
-        panel.level = .statusBar
-        panel.isFloatingPanel = true
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        return panel
     }
 }
 

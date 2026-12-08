@@ -574,17 +574,22 @@ for (name, presented) in [("dense", denseDay), ("vide", emptyCompactDay), ("pass
     shoot(compact(presented, scheme: .dark), size: CompactWindow.size, named: "pulseon-compact-\(name)")
 }
 
-// MARK: - Le panneau du bord de l'écran
+// MARK: - La languette du bord de l'écran
 
 for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
     let palette = PulseonTheme.palette(for: scheme)
-    shoot(
-        EdgePanel(day: editorialDay, palette: palette)
-            .padding(30)
+    for (state, open) in [("repos", false), ("ouvert", true)] {
+        let dock = EdgeDockState()
+        dock.isOpen = open
+        shoot(
+            EdgeDock(state: dock, palette: palette) {
+                EdgePanel(day: editorialDay, palette: palette)
+            }
+            .frame(width: 420, height: 520)
             .background(palette.groundGradient)
             .environment(\.colorScheme, scheme)
-            .environment(\.appIcons, demoIcons)
-            .environment(\.pulseonGlass, false),
-        size: CGSize(width: 380, height: 500), named: "pulseon-bord-\(name)"
-    )
+            .environment(\.appIcons, demoIcons),
+            size: CGSize(width: 420, height: 520), named: "pulseon-bord-\(state)-\(name)"
+        )
+    }
 }

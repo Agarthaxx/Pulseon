@@ -1,79 +1,178 @@
+import Observation
 import PulseonCore
 import SwiftUI
 
-/// Le panneau qui sort du bord droit de l'écran : la journée en un coup d'œil,
-/// sans ouvrir la fenêtre.
+/// La languette du bord droit et le panneau qu'elle devient.
 public enum EdgePanelMetrics {
-    /// La carte elle-même.
-    public static let card = CGSize(width: 320, height: 468)
-    /// L'écart entre la carte et le bord de l'écran. La fenêtre le couvre
-    /// quand même : le curseur qui vient du bord doit être *dans* le panneau,
-    /// sinon il le refermerait en sortant de la zone de déclenchement.
-    public static let margin: CGFloat = 10
-    public static var window: CGSize { CGSize(width: card.width + margin, height: card.height) }
+    public static let card = CGSize(width: 300, height: 420)
+    /// La languette au repos : un trait de lumière contre le bord.
+    public static let tab = CGSize(width: 4, height: 72)
+    /// L'écart entre le bord de l'écran et la languette comme le panneau.
+    public static let margin: CGFloat = 6
+    /// La fenêtre au repos : un peu plus que la languette, pour qu'elle soit
+    /// facile à viser sans prendre les clics de toute une colonne d'écran.
+    public static let restingWindow = CGSize(width: 12, height: 160)
+    public static var openWindow: CGSize { CGSize(width: card.width + margin, height: card.height) }
 }
 
+/// L'état partagé entre la fenêtre (AppKit) et le dessin.
+@MainActor @Observable
+public final class EdgeDockState {
+    public var isOpen = false
+    /// Le curseur est sur la languette : elle s'allume avant de s'ouvrir.
+    public var isArmed = false
+    public init() {}
+}
+
+/// **Une seule forme qui change de taille**, jamais deux vues qui se
+/// remplacent : la languette *devient* le panneau. C'est ce qui donne au geste
+/// sa continuité — le trait de lumière reste au même endroit et le panneau
+/// naît de lui.
+public struct EdgeDock<Content: View>: View {
+    private let state: EdgeDockState
+    private let palette: PulseonPalette
+    private let content: () -> Content
+
+    public init(state: EdgeDockState, palette: PulseonPalette, @ViewBuilder content: @escaping () -> Content) {
+        self.state = state
+        self.palette = palette
+        self.content = content
+    }
+
+    public var body: some View {
+        let open = state.isOpen
+        let size = open ? EdgePanelMetrics.card : EdgePanelMetrics.tab
+        let radius: CGFloat = open ? 22 : 2
+
+        ZStack(alignment: .trailing) {
+            // La lueur est portée par une forme à part, *derrière* : posée sur
+            // la carte, elle passerait aussi sous le contour et éclaircirait
+            // l'intérieur en un rectangle flou.
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(palette.accent.opacity(open || state.isArmed ? 0.5 : 0.2))
+                .blur(radius: open ? 18 : 6)
+                .opacity(max(palette.glow, 0.3))
+                .frame(width: size.width, height: size.height)
+
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(open ? palette.ground : (state.isArmed ? palette.accentSoft : palette.ink.opacity(0.55)))
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [palette.hairline, palette.accent.opacity(0.9)],
+                                startPoint: .leading, endPoint: .trailing),
+                            lineWidth: open ? 1 : 0)
+                }
+                .frame(width: size.width, height: size.height)
+
+            // Le trait d'origine reste visible, collé au bord du panneau ouvert :
+            // on voit d'où il est sorti.
+            Capsule()
+                .fill(palette.accent)
+                .frame(width: 2, height: open ? EdgePanelMetrics.card.height * 0.42 : 0)
+                .shadow(color: palette.accent.opacity(max(palette.glow, 0.4)), radius: 6)
+                .offset(x: -1)
+                .opacity(open ? 1 : 0)
+
+            if open {
+                content()
+                    .frame(width: EdgePanelMetrics.card.width, height: EdgePanelMetrics.card.height)
+                    .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+            }
+        }
+        .padding(.trailing, EdgePanelMetrics.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: open)
+        .animation(.easeOut(duration: 0.15), value: state.isArmed)
+    }
+}
+
+/// Le contenu du panneau ouvert. Il se compose en cascade à l'ouverture, une
+/// fois, puis se tait : aucune animation perpétuelle dans Pulseon.
 public struct EdgePanel: View {
     private let day: DayPresentation
     private let palette: PulseonPalette
+    @Environment(\.pulseonMotion) private var motion
+    @State private var shown = false
 
     public init(day: DayPresentation, palette: PulseonPalette) {
         self.day = day
         self.palette = palette
     }
 
-    /// La dernière minute : assez pour dire « en ce moment » sans prétendre
-    /// à la seconde, et c'est la grâce que le collecteur tolère déjà.
     private static let recent: TimeInterval = 60
 
     public var body: some View {
         let apps = CompactApp.top(in: day, limit: 3)
+        let live = shown || !motion
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                PulseonMark().frame(width: 16, height: 16)
+                PulseonMark().frame(width: 14, height: 14)
+                Text("Pulseon").font(PulseonTheme.label).tracking(4).textCase(.uppercase)
+                    .foregroundStyle(palette.ink)
+                Spacer()
                 Text("Aujourd'hui").font(PulseonTheme.label).tracking(2.2).textCase(.uppercase)
                     .foregroundStyle(palette.inkFaint)
             }
+            .rise(live, rank: 0)
 
-            Text(day.digest.hasMeasuredSource ? DurationFormat.compact(day.digest.coveredTotal) : "—")
-                .font(.system(size: 64, weight: .thin))
-                .foregroundStyle(palette.ink)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-                .padding(.top, 6)
+            Rectangle().fill(palette.hairline).frame(height: 1).padding(.top, 14)
+                .scaleEffect(x: live ? 1 : 0, anchor: .trailing)
+                .animation(.easeOut(duration: 0.4).delay(0.05), value: live)
 
-            section("En ce moment").padding(.top, 14)
-            current.padding(.top, 8)
+            AnimatedReadout(
+                total: live && day.digest.hasMeasuredSource ? day.digest.coveredTotal : 0,
+                size: 58, palette: palette
+            )
+            .opacity(day.digest.hasMeasuredSource ? 1 : 0)
+            .overlay(alignment: .leading) {
+                if !day.digest.hasMeasuredSource {
+                    Text("—").font(.system(size: 58, weight: .thin)).foregroundStyle(palette.inkSoft)
+                }
+            }
+            .animation(.easeOut(duration: 0.6).delay(0.08), value: live)
+            .padding(.top, 14)
+            .rise(live, rank: 1)
 
-            section("Pouls").padding(.top, 20)
-            pulse.frame(height: 46).padding(.top, 8)
+            section("En ce moment").padding(.top, 16).rise(live, rank: 2)
+            current.padding(.top, 8).rise(live, rank: 2)
+
+            section("Pouls").padding(.top, 18).rise(live, rank: 3)
+            pulse(drawn: live).frame(height: 42).padding(.top, 8)
 
             if !apps.isEmpty {
-                section("Apps").padding(.top, 20)
+                section("Apps").padding(.top, 16).rise(live, rank: 4)
                 VStack(spacing: 0) {
-                    ForEach(apps) { app in
+                    ForEach(Array(apps.enumerated()), id: \.element.id) { index, app in
                         HStack(spacing: 10) {
-                            AppBadge(app: app.name, category: app.category, palette: palette, size: 18)
+                            AppBadge(app: app.name, category: app.category, palette: palette, size: 16)
                             Text(app.name).font(.system(size: 13)).lineLimit(1)
                                 .foregroundStyle(palette.ink)
                             Spacer(minLength: 8)
-                            Text(DurationFormat.compact(app.total)).font(.system(size: 13).monospacedDigit())
+                            Text(DurationFormat.compact(app.total))
+                                .font(.system(size: 13, weight: .light).monospacedDigit())
                                 .foregroundStyle(palette.inkSoft)
                         }
-                        .frame(height: 30)
+                        .frame(height: 26)
+                        .rise(live, rank: 5 + index)
                     }
                 }
-                .padding(.top, 4)
+                .padding(.top, 2)
             }
-
             Spacer(minLength: 0)
-            Text("Cliquer pour ouvrir").font(PulseonTheme.label).tracking(1.8).textCase(.uppercase)
-                .foregroundStyle(palette.inkFaint)
-                .frame(maxWidth: .infinity)
         }
-        .padding(22)
-        .frame(width: EdgePanelMetrics.card.width, height: EdgePanelMetrics.card.height, alignment: .topLeading)
-        .pulseonGlass(cornerRadius: 22)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 20)
+        .overlay(alignment: .bottomTrailing) {
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(palette.inkFaint)
+                .padding(14)
+                .opacity(live ? 1 : 0)
+        }
+        .onAppear { shown = true }
     }
 
     private func section(_ title: String) -> some View {
@@ -81,8 +180,7 @@ public struct EdgePanel: View {
             .foregroundStyle(palette.inkFaint)
     }
 
-    /// Ce qui a occupé l'écran dans la dernière minute, ou rien. Sur une
-    /// journée sans tête de lecture, il n'y a pas de « maintenant » à dire.
+    /// Ce qui a occupé l'écran dans la dernière minute, ou rien.
     @ViewBuilder private var current: some View {
         let offset = day.now.map { $0.timeIntervalSince(day.dayStart) }
         let moment = offset.flatMap { day.digest.dominantMoment(from: $0 - Self.recent, to: $0) }
@@ -91,16 +189,16 @@ public struct EdgePanel: View {
                 Circle().stroke(moment.map { PulseonTheme.color(for: $0.device, in: palette) } ?? palette.hairline,
                                 lineWidth: 1.5)
                 if let moment, let name = moment.entity {
-                    AppBadge(app: name, category: category(of: name), palette: palette, size: 20)
+                    AppBadge(app: name, category: category(of: name), palette: palette, size: 18)
                 } else if let moment {
-                    Image(systemName: PulseonTheme.symbol(for: moment.device)).font(.system(size: 12))
+                    Image(systemName: PulseonTheme.symbol(for: moment.device)).font(.system(size: 11))
                         .foregroundStyle(palette.ink)
                 }
             }
-            .frame(width: 34, height: 34)
+            .frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(moment.map { $0.entity ?? "Écran sans app nommée" } ?? "Aucun écran depuis une minute")
-                    .font(.system(size: 15)).lineLimit(1)
+                    .font(.system(size: 14)).lineLimit(1)
                     .foregroundStyle(moment == nil ? palette.inkSoft : palette.ink)
                 if let moment {
                     Text(moment.device.label.uppercased()).font(PulseonTheme.label).tracking(1.6)
@@ -110,20 +208,35 @@ public struct EdgePanel: View {
         }
     }
 
-    private var pulse: some View {
+    /// La courbe se trace de gauche à droite, comme l'anneau s'enroule.
+    private func pulse(drawn: Bool) -> some View {
         let intensities = day.pulse.intensities
         return ZStack {
             if day.digest.hasMeasuredSource {
                 PulseShape(intensities: intensities, closed: true)
-                    .fill(LinearGradient(colors: [palette.accentSoft.opacity(0.22), palette.accentSoft.opacity(0)],
+                    .fill(LinearGradient(colors: [palette.accent.opacity(0.28), palette.accent.opacity(0)],
                                          startPoint: .top, endPoint: .bottom))
+                    .opacity(drawn ? 1 : 0)
+                    .animation(.easeOut(duration: 0.5).delay(0.45), value: drawn)
                 PulseShape(intensities: intensities, closed: false)
+                    .trim(from: 0, to: drawn ? 1 : 0)
                     .stroke(palette.ink, style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+                    .shadow(color: palette.accent.opacity(palette.glow * 0.8), radius: 4)
+                    .animation(.easeInOut(duration: 0.7).delay(0.18), value: drawn)
             }
         }
     }
 
     private func category(of name: String) -> AppCategory {
         day.categories.first { $0.entities.contains { $0.entity == name } }?.category ?? .other
+    }
+}
+
+private extension View {
+    /// Monte de quelques points en apparaissant, à son rang dans la cascade.
+    func rise(_ shown: Bool, rank: Int) -> some View {
+        opacity(shown ? 1 : 0)
+            .offset(x: shown ? 0 : 14)
+            .animation(.spring(response: 0.38, dampingFraction: 0.85).delay(0.06 + Double(rank) * 0.04), value: shown)
     }
 }
