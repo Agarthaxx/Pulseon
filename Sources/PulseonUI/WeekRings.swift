@@ -1,54 +1,6 @@
 import PulseonCore
 import SwiftUI
 
-/// La semaine en sept petits ronds, un par journée.
-///
-/// **Remplace un graphique en colonnes**, écarté par Arthur le 2026-08-19 :
-/// « si c'est en colonne, autant garder l'ancienne app temps d'écran macOS ».
-/// L'argument est produit autant qu'esthétique — le rond est ce qui distingue
-/// Pulseon, et une rangée de camemberts se lit sans légende.
-///
-/// **Tous les ronds font la même taille**, comme ceux des catégories sur l'écran
-/// du jour — décision d'Arthur le 2026-08-19, étendue ici à sa demande.
-///
-/// Le diamètre a d'abord encodé la durée (surface ∝ temps, donc diamètre en
-/// racine carrée). C'était défendable — un anneau fait toujours le tour, donc la
-/// taille était le seul canal restant — mais **la durée est déjà écrite au-dessus
-/// de chaque rond**, et une rangée de ronds inégaux se lit moins bien qu'une
-/// rangée régulière. Ce qui reste vrai, et qui vaut pour toute quantité future :
-/// **jamais par le remplissage.** Un anneau rempli aux deux tiers se lirait
-/// « objectif atteint à 66 % », or l'objectif quotidien a été retiré de la
-/// maquette et la règle « aucune comparaison ne juge » l'interdit.
-struct WeekRingRow: View {
-    let period: PeriodPresentation
-    let palette: PulseonPalette
-
-    /// Le même pour toutes les journées, et le même que les ronds de catégories
-    /// de l'écran du jour : deux rangées de petits ronds dans la même app n'ont
-    /// aucune raison de ne pas se ressembler.
-    private let diameter: CGFloat = 48
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            ForEach(period.days) { day in
-                DayRing(day: day, diameter: diameter, palette: palette)
-            }
-        }
-        // **La semaine est une bande, pas une rangée qui s'étale.** Chaque
-        // journée occupe une part égale de la largeur disponible ; dans la
-        // colonne de 720 points ça donnait une bande compacte, mais la grille
-        // du 2026-08-22 a élargi la carte et les sept ronds se sont retrouvés
-        // à 150 points les uns des autres — on lisait sept ronds, plus une
-        // semaine. Trouvé en PNG, comme d'habitude.
-        .frame(maxWidth: Self.maximumWidth)
-        .frame(maxWidth: .infinity)
-    }
-
-    /// Assez pour que les sept ronds respirent, assez peu pour qu'ils restent
-    /// un groupe. Sept ronds de 48 points et leurs libellés.
-    static let maximumWidth: CGFloat = 560
-}
-
 /// Une journée, dans l'un de ses quatre états.
 ///
 /// **Quatre, pas deux**, et c'est la règle « pas encore branchée ≠ journée à
@@ -60,7 +12,7 @@ struct WeekRingRow: View {
 ///   était éteint, et le pointillé dit l'inconnu partout ailleurs dans l'app ;
 /// - une journée **à venir** : rien du tout. Ni un zéro, ni un trou — elle n'a
 ///   pas eu lieu, et il n'y a rien à en dire.
-private struct DayRing: View {
+struct DayRing: View {
     let day: PeriodPresentation.Day
     let diameter: CGFloat
     let palette: PulseonPalette
