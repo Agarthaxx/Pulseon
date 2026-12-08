@@ -12,7 +12,11 @@ public enum EdgePanelMetrics {
     /// La fenêtre au repos : un peu plus que la languette, pour qu'elle soit
     /// facile à viser sans prendre les clics de toute une colonne d'écran.
     public static let restingWindow = CGSize(width: 12, height: 160)
-    public static var openWindow: CGSize { CGSize(width: card.width + margin, height: card.height) }
+    /// La place laissée à la lueur autour du panneau. **Une fenêtre de la
+    /// taille exacte de la carte coupait le flou net sur ses bords**, et la
+    /// lueur se lisait comme un carré bleu derrière l'arrondi.
+    public static let glow: CGFloat = 44
+    public static var openWindow: CGSize { CGSize(width: card.width + margin + glow, height: card.height + 2 * glow) }
 }
 
 /// L'état partagé entre la fenêtre (AppKit) et le dessin.

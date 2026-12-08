@@ -586,11 +586,21 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
         let dock = EdgeDockState()
         dock.isOpen = open
         shoot(
-            EdgeDock(state: dock, palette: palette) {
-                EdgePanel(day: editorialDay, palette: palette)
+            // **À la taille de la vraie fenêtre, rognée comme elle** : rendue
+            // dans un cadre plus grand, la lueur coupée par la fenêtre ne se
+            // voyait pas.
+            ZStack(alignment: .trailing) {
+                Color(white: scheme == .dark ? 0.3 : 0.75)
+                EdgeDock(state: dock, palette: palette) {
+                    EdgePanel(day: editorialDay, palette: palette)
+                }
+                .frame(
+                    width: (open ? EdgePanelMetrics.openWindow : EdgePanelMetrics.restingWindow).width,
+                    height: (open ? EdgePanelMetrics.openWindow : EdgePanelMetrics.restingWindow).height
+                )
+                .clipped()
             }
             .frame(width: 420, height: 520)
-            .background(palette.groundGradient)
             .environment(\.colorScheme, scheme)
             .environment(\.appIcons, demoIcons),
             size: CGSize(width: 420, height: 520), named: "pulseon-bord-\(state)-\(name)"
