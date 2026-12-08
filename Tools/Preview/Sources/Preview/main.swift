@@ -95,10 +95,21 @@ func shoot(_ view: some View, size: CGSize, named name: String) {
     // d'alignement d'un point.
     renderer.scale = 2
 
-    guard let image = renderer.nsImage,
-        let tiff = image.tiffRepresentation,
-        let bitmap = NSBitmapImageRep(data: tiff),
-        let png = bitmap.representation(using: .png, properties: [:])
+    // Redessiné dans un contexte sRGB : sans ça, le PNG sortait avec un profil
+    // HDR (BT.2100 PQ) que les visionneuses et GitHub lisaient ternes.
+    guard let source = renderer.cgImage,
+        let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+        let context = CGContext(
+            data: nil, width: source.width, height: source.height, bitsPerComponent: 8,
+            bytesPerRow: 0, space: srgb,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else {
+        print("échec du rendu : \(name)")
+        return
+    }
+    context.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+    guard let flattened = context.makeImage(),
+        let png = NSBitmapImageRep(cgImage: flattened).representation(using: .png, properties: [:])
     else {
         print("échec du rendu : \(name)")
         return
@@ -656,6 +667,56 @@ MainActor.assumeIsolated {
             .environment(\.colorScheme, scheme)
             .environment(\.appIcons, demoIcons),
             size: CompactWindow.size, named: "pulseon-timeline-vraie-\(name)"
+        )
+    }
+}
+
+// MARK: - La vitrine du README : la fenêtre et la languette, sur un bureau
+
+/// Ce que montre le README : l'app comme on la voit, une fenêtre posée sur un
+/// bureau et la languette ouverte contre le bord droit de l'écran. Le fond
+/// n'est pas un vrai fond d'écran, juste assez pour détacher la fenêtre.
+MainActor.assumeIsolated {
+    // À 23 h 15, le dernier instant mesuré : le panneau a une app à nommer.
+    let showcaseDay = DayPresentation(
+        digest: editorialDay.digest, dayStart: dayStart, dayLength: day,
+        now: dayStart.addingTimeInterval(23.25 * 3600),
+        categories: editorialDay.categories, comparison: editorialDay.comparison,
+        anatomy: editorialDay.anatomy
+    )
+    for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+        let palette = PulseonTheme.palette(for: scheme)
+        let dock = EdgeDockState()
+        dock.isOpen = true
+        let scene = CGSize(width: 1760, height: 940)
+        let wallpaper = scheme == .dark
+            ? [Color(red: 0.06, green: 0.08, blue: 0.16), Color(red: 0.01, green: 0.01, blue: 0.03)]
+            : [Color(red: 0.80, green: 0.85, blue: 0.96), Color(red: 0.93, green: 0.94, blue: 0.97)]
+        shoot(
+            ZStack(alignment: .topLeading) {
+                LinearGradient(colors: wallpaper, startPoint: .topLeading, endPoint: .bottomTrailing)
+                compact(showcaseDay, scheme: scheme)
+                    .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(palette.ink.opacity(0.12), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.7 : 0.3), radius: 40, y: 18)
+                    .offset(x: 70, y: 110)
+                EdgeDock(state: dock, palette: palette) {
+                    EdgePanel(day: showcaseDay, palette: palette)
+                }
+                .frame(width: EdgePanelMetrics.openWindow.width, height: EdgePanelMetrics.openWindow.height)
+                .offset(
+                    x: scene.width - EdgePanelMetrics.openWindow.width,
+                    y: (scene.height - EdgePanelMetrics.openWindow.height) / 2)
+            }
+            .frame(width: scene.width, height: scene.height)
+            .environment(\.colorScheme, scheme)
+            .environment(\.appIcons, demoIcons)
+            .environment(\.pulseonGlass, false),
+            size: scene, named: "pulseon-vitrine-\(name)"
         )
     }
 }

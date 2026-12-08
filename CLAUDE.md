@@ -295,7 +295,9 @@ swift build && swift test
 
 **Regarder avant de livrer** : `./Scripts/preview.sh` rend les vues en PNG
 hors écran (skill `pulseon-preview`). `ImageRenderer` ne dessine ni le verre
-(`\.pulseonGlass = false`) ni l'intérieur d'un `ScrollView`. **Une preview
+(`\.pulseonGlass = false`) ni l'intérieur d'un `ScrollView`. Ses PNG sont
+redessinés en sRGB : laissés avec leur profil HDR (BT.2100 PQ), ils sortaient
+ternes partout, README compris. **Une preview
 doit traverser le code testé et ressembler à la vraie base** : une démo à longs
 blocs propres a validé une chronologie illisible sur les vraies données. Les
 PNG s'ouvrent sur l'écran d'Arthur, pas seulement dans la conversation.
