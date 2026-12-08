@@ -42,6 +42,11 @@ public enum IntervalMath {
         return runs
     }
 
+    /// Les mêmes traites, sous leur forme publique.
+    public static func mergedSpans(of blocks: [TraceBlock]) -> [DaySpan] {
+        mergedRuns(of: blocks).map { DaySpan(start: $0.start, end: $0.end) }
+    }
+
     /// Le temps couvert par au moins un bloc, chaque instant compté une fois.
     static func mergedDuration(of blocks: [TraceBlock]) -> TimeInterval {
         mergedRuns(of: blocks).reduce(0) { $0 + $1.duration }

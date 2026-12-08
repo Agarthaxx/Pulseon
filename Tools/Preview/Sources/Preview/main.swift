@@ -452,7 +452,7 @@ MainActor.assumeIsolated {
         size: CompactWindow.size, named: "pulseon-timeline-dark"
     )
     shoot(
-        timeline(.loaded(mixedDay), canGoForward: false, scheme: .dark, cursor: 21.8 * 3600),
+        timeline(.loaded(mixedDay), canGoForward: false, scheme: .dark, cursor: 20.5 * 3600),
         size: CompactWindow.size, named: "pulseon-timeline-survol"
     )
 
@@ -607,3 +607,4 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
         )
     }
 }
+

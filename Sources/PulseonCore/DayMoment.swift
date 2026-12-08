@@ -55,6 +55,6 @@ extension DayDigest {
     /// Les moments d'une app, fusionnés et dans l'ordre du jour.
     public func spans(of entity: String) -> [DaySpan] {
         let blocks = lanes.flatMap(\.blocks).filter { $0.entity == entity }
-        return IntervalMath.mergedRuns(of: blocks).map { DaySpan(start: $0.start, end: $0.end) }
+        return IntervalMath.mergedSpans(of: blocks)
     }
 }

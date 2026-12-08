@@ -696,9 +696,15 @@ du Mac. Détail des règles dans la skill `pulseon-design`.
 - **Semaine et Chronologie suivent** (`CompactPages.swift`). La semaine reprend
   l'anneau du jour (`RingFigure`, une journée ou une période, même dessin), des
   faits écrits — jamais une moyenne tracée — et les sept journées en pied, qui
-  ouvrent le jour au clic. La chronologie garde le rail unique, puis une ligne
-  par app (`spans(of:)`) : *quand* chaque app a servi, pas seulement combien.
-  `WeekDashboard`, `DayTimeline`, `Bricks` et `WeightedColumns` sont supprimés.
+  ouvrent le jour au clic. `WeekDashboard`, `DayTimeline`, `Bricks` et
+  `WeightedColumns` sont supprimés.
+- **La chronologie est une ligne par app**, choisie sur planche le
+  2026-12-08 contre un journal par traites et un cadran de 24 h. Le rail
+  unique disait *quand* un écran était allumé sans dire *quoi* : « illisible ».
+  Le nom vit dans sa propre colonne, l'axe est rogné sur les heures vécues, la
+  télé sans app garde sa ligne. Au-delà de neuf lignes, le reste est **dit**
+  (« et 4 autres · 12 min »), jamais caché. `RailLayout` et `TimelineGeometry`
+  sont partis avec le rail.
 - **La barre de titre masquée garde sa place dans la zone sûre.** Sans
   `.ignoresSafeArea()` sur la racine, la fenêtre mesurait 1280 × 748 — relevé
   par `CGWindowListCopyWindowInfo`, invisible en PNG puisque `ImageRenderer`

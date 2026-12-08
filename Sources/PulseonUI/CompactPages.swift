@@ -127,9 +127,12 @@ struct WeekStrip: View {
 
 // MARK: - La chronologie
 
-/// La journée sur un seul rail, divisé en hauteur quand deux écrans
-/// tournaient ensemble — jamais une piste par appareil. Sous lui, *quand*
-/// chaque app a servi. Le survol suit le curseur sur toute la hauteur.
+/// Qui a occupé l'écran, et quand : une ligne par app, le nom dans sa propre
+/// colonne, l'axe rogné sur les heures réellement vécues.
+///
+/// Choisie sur planche le 2026-12-08, contre un journal par traites et un
+/// cadran de 24 h. L'ancien rail unique disait *quand* un écran était allumé
+/// sans dire *quoi* : un mur blanc, illisible.
 public struct CompactTimeline: View {
     private let day: DayPresentation
     private let palette: PulseonPalette
@@ -141,152 +144,192 @@ public struct CompactTimeline: View {
         self._cursor = State(initialValue: cursor)
     }
 
-    private static let inset: CGFloat = 40
-    private static let railHeight: CGFloat = 132
-    private static let quarter: TimeInterval = 15 * 60
+    private static let rowHeight: CGFloat = 50
+    private static let axisHeight: CGFloat = 26
+    private static let limit = 9
 
     public var body: some View {
-        let apps = CompactApp.top(in: day, limit: 6)
-        let segments = RailLayout.segments(from: day.digest.lanes)
-
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                label("La journée, heure par heure")
-                Spacer()
-                HStack(spacing: 18) {
-                    ForEach(day.digest.lanes.filter { $0.total > 0 }, id: \.device) { lane in
-                        HStack(spacing: 8) {
-                            Rectangle().fill(PulseonTheme.color(for: lane.device, in: palette)).frame(width: 14, height: 2)
-                            Text("\(lane.device.label) \(DurationFormat.compact(lane.total))".uppercased())
-                                .font(PulseonTheme.label.weight(.medium)).tracking(2)
-                                .foregroundStyle(palette.ink)
-                        }
-                    }
-                }
-            }
-            .padding(.top, 30)
-
             if day.isEmpty {
+                label("Qui a occupé l'écran, et quand")
                 Text("Le collecteur ne tournait pas ce jour-là.")
                     .font(.system(size: 15)).foregroundStyle(palette.inkSoft)
                     .padding(.top, 40)
-                Spacer(minLength: 0)
             } else {
-                GeometryReader { proxy in
-                    let geometry = TimelineGeometry(width: proxy.size.width, dayLength: day.dayLength)
-                    VStack(alignment: .leading, spacing: 0) {
-                        rail(segments, geometry: geometry).frame(height: Self.railHeight)
-                        axis(geometry).frame(height: 30)
-                        label("Quand chaque app a servi").padding(.top, 18).padding(.bottom, 8)
-                        ForEach(apps) { app in
-                            appLine(app, geometry: geometry)
-                        }
-                        Spacer(minLength: 0)
+                tracks(TimelineTrack.tracks(in: day))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 40).padding(.top, 30).padding(.bottom, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private func tracks(_ all: [TimelineTrack]) -> some View {
+        let rows = Array(all.prefix(Self.limit))
+        let rest = all.dropFirst(Self.limit)
+        let window = TimelineTrack.window(of: all, in: day)
+        let height = Self.axisHeight + CGFloat(rows.count) * Self.rowHeight
+
+        HStack {
+            label("Qui a occupé l'écran, et quand")
+            Spacer()
+            label("\(day.clockLabel(atOffset: window.lowerBound)) → \(day.clockLabel(atOffset: window.upperBound))")
+        }
+        .padding(.bottom, 18)
+
+        HStack(alignment: .top, spacing: 24) {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear.frame(height: Self.axisHeight)
+                ForEach(rows) { row in
+                    let lit = cursor.map { row.isActive(at: $0) } ?? true
+                    HStack(spacing: 10) {
+                        badge(row)
+                        Text(row.name).font(.system(size: 14)).lineLimit(1)
+                            .foregroundStyle(lit ? palette.ink : palette.inkFaint)
+                        Spacer(minLength: 6)
+                        Text(DurationFormat.compact(row.total))
+                            .font(.system(size: 13, weight: .light).monospacedDigit())
+                            .foregroundStyle(palette.inkSoft)
                     }
-                    .overlay(alignment: .topLeading) { cursorLayer(geometry: geometry, height: proxy.size.height, apps: apps) }
-                    .contentShape(Rectangle())
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let point):
-                            let offset = Double(point.x / max(1, proxy.size.width)) * day.dayLength
-                            cursor = min(max(0, offset), day.nowOffset ?? day.dayLength)
-                        case .ended:
-                            cursor = nil
-                        }
-                    }
+                    .frame(height: Self.rowHeight)
                 }
-                .padding(.top, 18)
+                // Rien de mesuré ne disparaît : ce qui dépasse est dit.
+                if !rest.isEmpty {
+                    Text("et \(rest.count) autre\(rest.count > 1 ? "s" : "") · \(DurationFormat.compact(rest.reduce(0) { $0 + $1.total }))")
+                        .font(.system(size: 12)).foregroundStyle(palette.inkFaint)
+                        .padding(.top, 4)
+                }
+            }
+            .frame(width: 230)
+
+            GeometryReader { proxy in
+                grid(rows, window: window, width: proxy.size.width, height: height)
+            }
+            .frame(height: height)
+        }
+        .animation(.easeOut(duration: 0.12), value: cursor)
+    }
+
+    private func grid(_ rows: [TimelineTrack], window: ClosedRange<TimeInterval>, width: CGFloat, height: CGFloat) -> some View {
+        let span = window.upperBound - window.lowerBound
+        let x = { (t: TimeInterval) in CGFloat((t - window.lowerBound) / span) * width }
+        // Une graduation toutes les deux heures sur une longue journée, pour
+        // que les libellés ne se touchent pas.
+        let step: TimeInterval = span > 16 * 3600 ? 7200 : 3600
+        let hours = Array(stride(from: window.lowerBound, through: window.upperBound, by: step))
+
+        return ZStack(alignment: .topLeading) {
+            ForEach(hours, id: \.self) { hour in
+                Rectangle().fill(palette.hairline).frame(width: 1, height: height).offset(x: x(hour))
+                Text(day.clockLabel(atOffset: hour).prefix(2))
+                    .font(PulseonTheme.label).tracking(1.4).foregroundStyle(palette.inkFaint)
+                    .fixedSize().offset(x: min(x(hour) + 5, width - 18), y: 2)
+            }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                let lit = cursor.map { row.isActive(at: $0) } ?? true
+                ForEach(row.spans, id: \.start) { span in
+                    let color = PulseonTheme.color(for: row.device, in: palette)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(color.opacity((row.isNamed ? 0.92 : 0.7) * (lit ? 1 : 0.35)))
+                        .shadow(color: color.opacity(lit ? 0.4 * palette.glow : 0), radius: 5)
+                        .frame(width: max(3, x(span.end) - x(span.start)), height: 16)
+                        .offset(x: x(span.start), y: Self.axisHeight + CGFloat(index) * Self.rowHeight + 17)
+                }
+            }
+            // La tête de lecture n'existe que sur aujourd'hui.
+            if let now = day.nowOffset {
+                Rectangle().fill(palette.ink.opacity(0.6)).frame(width: 1, height: height - Self.axisHeight + 6)
+                    .offset(x: x(now), y: Self.axisHeight - 6)
+            }
+            if let cursor {
+                Rectangle().fill(palette.accent).frame(width: 1.5, height: height)
+                    .shadow(color: palette.accent.opacity(palette.glow), radius: 4)
+                    .offset(x: x(cursor))
+                Text(day.clockLabel(atOffset: cursor))
+                    .font(PulseonTheme.label.weight(.bold)).tracking(1.4)
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(Capsule().fill(palette.accent))
+                    .foregroundStyle(palette.ground)
+                    .fixedSize()
+                    .offset(x: min(max(0, x(cursor) - 22), width - 48), y: height + 6)
             }
         }
-        .padding(.horizontal, Self.inset)
-        .padding(.bottom, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(width: width, height: height, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let point):
+                let offset = window.lowerBound + Double(point.x / max(1, width)) * span
+                cursor = min(max(window.lowerBound, offset), day.nowOffset ?? window.upperBound)
+            case .ended:
+                cursor = nil
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func badge(_ row: TimelineTrack) -> some View {
+        if row.isNamed {
+            AppBadge(app: row.name, category: category(of: row.name), palette: palette, size: 20)
+        } else {
+            Image(systemName: PulseonTheme.symbol(for: row.device)).font(.system(size: 12))
+                .foregroundStyle(PulseonTheme.color(for: row.device, in: palette)).frame(width: 20)
+        }
     }
 
     private func label(_ text: String) -> some View {
         Text(text).font(PulseonTheme.label).tracking(2.2).textCase(.uppercase).foregroundStyle(palette.inkFaint)
     }
 
-    private func rail(_ segments: [RailSegment], geometry: TimelineGeometry) -> some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.sunken)
-            ForEach(segments) { segment in
-                let rect = geometry.rect(offset: segment.startOffset, duration: segment.duration)
-                let count = CGFloat(segment.devices.count)
-                let slot = (Self.railHeight - 12 - 3 * (count - 1)) / count
-                ForEach(Array(segment.devices.enumerated()), id: \.element) { index, device in
-                    let color = PulseonTheme.color(for: device, in: palette)
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(color.opacity(0.9))
-                        .shadow(color: color.opacity(0.6 * palette.glow), radius: 6)
-                        .frame(width: rect.width, height: slot)
-                        .offset(x: rect.x, y: 6 + (slot + 3) * CGFloat(index))
-                }
-            }
-            // La tête de lecture n'existe que sur aujourd'hui.
-            if let now = day.nowOffset {
-                Rectangle().fill(palette.accent).frame(width: 1.5, height: Self.railHeight + 12)
-                    .shadow(color: palette.accent.opacity(palette.glow), radius: 4)
-                    .offset(x: geometry.x(atOffset: now), y: -6)
-            }
-        }
+    private func category(of name: String) -> AppCategory {
+        day.categories.first { $0.entities.contains { $0.entity == name } }?.category ?? .other
+    }
+}
+
+/// Une ligne de la chronologie : une app, ou un écran sans app nommée — la
+/// télé sur son entrée HDMI garde sa propre ligne, jamais un faux nom.
+struct TimelineTrack: Identifiable {
+    let id: String
+    let name: String
+    let device: Device
+    let isNamed: Bool
+    let total: TimeInterval
+    let spans: [DaySpan]
+
+    func isActive(at offset: TimeInterval) -> Bool {
+        spans.contains { $0.start <= offset && offset < $0.end }
     }
 
-    private func axis(_ geometry: TimelineGeometry) -> some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(geometry.hourTicks(), id: \.self) { hour in
-                Text(String(format: "%02d", hour)).font(PulseonTheme.label).tracking(1.6)
-                    .foregroundStyle(palette.inkFaint)
-                    .fixedSize()
-                    .offset(x: min(geometry.x(atOffset: TimeInterval(hour) * 3600), geometry.width - 16), y: 10)
+    /// Les lignes, de la plus longue à la plus courte. Les blocs d'une même
+    /// ligne sont fusionnés : une app ne peut pas tourner deux fois à la fois.
+    static func tracks(in day: DayPresentation) -> [TimelineTrack] {
+        var groups: [String: (name: String, device: Device, named: Bool, blocks: [TraceBlock])] = [:]
+        for lane in day.digest.lanes {
+            for block in lane.blocks where block.duration > 0 {
+                let key = "\(lane.device.rawValue)|\(block.entity ?? "")"
+                groups[key, default: (block.entity ?? lane.device.label, lane.device, block.entity != nil, [])]
+                    .blocks.append(block)
             }
         }
+        return groups.map { key, group in
+            let spans = IntervalMath.mergedSpans(of: group.blocks)
+            return TimelineTrack(
+                id: key, name: group.name, device: group.device, isNamed: group.named,
+                total: spans.reduce(0) { $0 + $1.end - $1.start }, spans: spans
+            )
+        }
+        .sorted { ($0.total, $1.id) > ($1.total, $0.id) }
     }
 
-    private func appLine(_ app: CompactApp, geometry: TimelineGeometry) -> some View {
-        let spans = day.digest.spans(of: app.name)
-        return HStack(spacing: 0) {
-            ZStack(alignment: .leading) {
-                Rectangle().fill(palette.hairline).frame(height: 1)
-                ForEach(spans, id: \.start) { span in
-                    let rect = geometry.rect(offset: span.start, duration: span.end - span.start)
-                    Capsule().fill(app.isTV ? palette.accent : palette.ink)
-                        .frame(width: max(2, rect.width), height: 6)
-                        .offset(x: rect.x)
-                }
-            }
-        }
-        .frame(height: 30)
-        .overlay(alignment: .leading) {
-            HStack(spacing: 8) {
-                AppBadge(app: app.name, category: app.category, palette: palette, size: 14)
-                Text(app.name).font(.system(size: 12)).foregroundStyle(palette.inkSoft).lineLimit(1)
-            }
-            .padding(.trailing, 8)
-            .background(palette.ground.opacity(0.85))
-            .offset(y: -11)
-        }
-    }
-
-    @ViewBuilder
-    private func cursorLayer(geometry: TimelineGeometry, height: CGFloat, apps: [CompactApp]) -> some View {
-        if let cursor {
-            let x = geometry.x(atOffset: cursor)
-            let start = floor(cursor / Self.quarter) * Self.quarter
-            let moment = day.digest.dominantMoment(from: start, to: start + Self.quarter)
-            ZStack(alignment: .topLeading) {
-                Rectangle().fill(palette.ink.opacity(0.5)).frame(width: 1, height: height)
-                    .offset(x: x)
-                MomentBubble(
-                    clock: day.clockLabel(atOffset: start), moment: moment,
-                    category: moment?.entity.flatMap { name in apps.first { $0.name == name }?.category },
-                    palette: palette
-                )
-                .fixedSize()
-                .offset(x: x + 230 > geometry.width ? x - 232 : x + 12, y: Self.railHeight + 40)
-                .transition(.opacity)
-            }
-            .allowsHitTesting(false)
-        }
+    /// Les heures montrées : de l'heure pleine avant le premier écran à
+    /// l'heure pleine après le dernier — ou maintenant, sur aujourd'hui.
+    static func window(of tracks: [TimelineTrack], in day: DayPresentation) -> ClosedRange<TimeInterval> {
+        let spans = tracks.flatMap(\.spans)
+        let first = spans.map(\.start).min() ?? 0
+        let last = max(spans.map(\.end).max() ?? day.dayLength, day.nowOffset ?? 0)
+        let from = max(0, floor((first - 1800) / 3600) * 3600)
+        let to = min(day.dayLength, ceil((last + 1800) / 3600) * 3600)
+        return from...max(to, from + 3600)
     }
 }

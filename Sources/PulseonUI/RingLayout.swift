@@ -2,8 +2,7 @@ import Foundation
 
 /// Où commence et où finit chaque arc de l'anneau, en fractions de tour.
 ///
-/// Séparé des vues pour être testable sans simulateur — même raison que
-/// `TimelineGeometry`.
+/// Séparé des vues pour être testable sans simulateur.
 ///
 /// **L'anneau dit une composition, jamais une progression.** Il fait toujours
 /// le tour complet : ses arcs sont les parts de la journée, pas l'avancement
@@ -24,8 +23,8 @@ public enum RingLayout {
     ///
     /// Une minute sur une journée de huit heures fait 0,2 % de tour, soit un
     /// arc invisible : l'afficher à sa taille exacte reviendrait à dire qu'elle
-    /// n'a pas eu lieu. Même raisonnement que le plancher de 2 points de
-    /// `TimelineGeometry`. Le prix est assumé et borné : les proportions sont
+    /// n'a pas eu lieu. Même raisonnement que la largeur minimale des barres de
+    /// la chronologie. Le prix est assumé et borné : les proportions sont
     /// légèrement faussées en faveur des petites parts, et les chiffres à côté
     /// de l'anneau, eux, restent exacts.
     public static let minimumSweep = 0.012
