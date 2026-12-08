@@ -78,6 +78,14 @@ public final class DayBrowser {
         dayStart < calendar.startOfDay(for: clock())
     }
 
+    /// Va à la journée qui contient cette date, jamais dans le futur.
+    public func go(to date: Date) {
+        let target = calendar.startOfDay(for: date)
+        guard target <= calendar.startOfDay(for: clock()) else { return }
+        dayStart = target
+        reload()
+    }
+
     public func goToPreviousDay() {
         move(by: -1)
     }

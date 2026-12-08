@@ -114,7 +114,7 @@ public struct CompactDay: View {
     public var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                CompactRing(day: day, palette: palette, hover: $hover)
+                CompactRing(figure: RingFigure(day: day), palette: palette, hover: $hover)
                     .frame(width: 600)
                 VStack(alignment: .leading, spacing: 28) {
                     CompactFacts(day: day, palette: palette)
@@ -154,8 +154,12 @@ struct CompactApp: Identifiable, Equatable {
     var id: String { name }
 
     static func top(in day: DayPresentation, limit: Int) -> [CompactApp] {
-        let tvNames = Set(day.digest.lanes.filter { $0.device == .tv }.flatMap(\.blocks).compactMap(\.entity))
-        let all = day.categories.flatMap { total in
+        top(categories: day.categories, digests: [day.digest], limit: limit)
+    }
+
+    static func top(categories: [CategoryTotal], digests: [DayDigest], limit: Int) -> [CompactApp] {
+        let tvNames = Set(digests.flatMap(\.lanes).filter { $0.device == .tv }.flatMap(\.blocks).compactMap(\.entity))
+        let all = categories.flatMap { total in
             total.entities.map {
                 CompactApp(name: $0.entity, total: $0.total, category: total.category, isTV: tvNames.contains($0.entity))
             }
@@ -166,14 +170,40 @@ struct CompactApp: Identifiable, Equatable {
 
 // MARK: L'anneau
 
+/// Ce que l'anneau montre : une journée ou une semaine, même dessin.
+struct RingFigure {
+    let lanes: [Lane]
+    let total: TimeInterval
+    let isEmpty: Bool
+    /// Le temps passé sur deux écrans à la fois. Nil quand on ne le sait pas.
+    let shared: TimeInterval?
+    let caption: String
+
+    init(day: DayPresentation) {
+        lanes = day.digest.lanes.filter { $0.total > 0 }
+        total = day.digest.coveredTotal
+        isEmpty = day.isEmpty
+        shared = day.digest.simultaneity.duration
+        caption = "Devant un écran"
+    }
+
+    init(period: PeriodPresentation) {
+        lanes = period.digest.lanes.filter { $0.total > 0 }
+        total = period.digest.coveredTotal
+        isEmpty = period.isEmpty
+        shared = nil
+        caption = "Cette semaine-là"
+    }
+}
+
 struct CompactRing: View {
-    let day: DayPresentation
+    let figure: RingFigure
     let palette: PulseonPalette
     @Binding var hover: CompactHover?
 
     static let diameter: CGFloat = 360
 
-    private var lanes: [Lane] { day.digest.lanes.filter { $0.total > 0 } }
+    private var lanes: [Lane] { figure.lanes }
 
     var body: some View {
         let arcs = RingLayout.arcs(for: lanes.map(\.total))
@@ -235,20 +265,20 @@ struct CompactRing: View {
     private func center(_ hovered: Device?) -> some View {
         let lane = lanes.first { $0.device == hovered }
         VStack(spacing: 8) {
-            Text(lane?.device.label ?? (day.isEmpty ? "Rien de branché" : "Devant un écran"))
+            Text(lane?.device.label ?? (figure.isEmpty ? "Rien de branché" : figure.caption))
                 .font(PulseonTheme.label)
                 .tracking(2.2)
                 .textCase(.uppercase)
                 .foregroundStyle(lane.map { PulseonTheme.color(for: $0.device, in: palette) } ?? palette.inkFaint)
-            if day.isEmpty {
+            if figure.isEmpty {
                 Text("—").font(PulseonTheme.readout(110)).foregroundStyle(palette.inkFaint)
             } else {
-                AnimatedReadout(total: lane?.total ?? day.digest.coveredTotal, size: 118, palette: palette)
+                AnimatedReadout(total: lane?.total ?? figure.total, size: 118, palette: palette)
                     .contentTransition(.numericText())
             }
             if let lane, let shared = sharedLine(for: lane) {
                 Text(shared).font(PulseonTheme.label).tracking(1.8).foregroundStyle(palette.inkFaint)
-            } else if !day.isEmpty {
+            } else if !figure.isEmpty {
                 HStack(spacing: 24) {
                     ForEach(lanes, id: \.device) { lane in
                         HStack(spacing: 8) {
@@ -266,8 +296,7 @@ struct CompactRing: View {
     }
 
     private func sharedLine(for lane: Lane) -> String? {
-        let shared = day.digest.simultaneity.duration
-        guard lanes.count > 1, shared >= 60 else { return nil }
+        guard let shared = figure.shared, lanes.count > 1, shared >= 60 else { return nil }
         let other = lane.device == .mac ? "la télé" : "le Mac"
         return "DONT \(DurationFormat.compact(shared).uppercased()) AVEC \(other.uppercased())"
     }
@@ -280,21 +309,7 @@ struct CompactFacts: View {
     let palette: PulseonPalette
 
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 22) {
-            ForEach(Array(facts.chunked(3).enumerated()), id: \.offset) { _, row in
-                GridRow {
-                    ForEach(row, id: \.0) { fact in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(fact.0).font(PulseonTheme.label).tracking(2.2).textCase(.uppercase)
-                                .foregroundStyle(palette.inkFaint)
-                            Text(fact.1).font(.system(size: 26, weight: .light).monospacedDigit())
-                                .foregroundStyle(palette.ink)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-        }
+        FactGrid(facts: facts, palette: palette)
     }
 
     private var facts: [(String, String)] {

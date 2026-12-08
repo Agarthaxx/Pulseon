@@ -125,26 +125,3 @@ public struct PulseonBackground: View {
         .ignoresSafeArea()
     }
 }
-
-/// Le titre d'une carte.
-///
-/// En petites capitales larges depuis l'identité noire : le titre n'a plus à
-/// structurer la page à lui seul, c'est le chiffre qui porte l'écran.
-struct CardTitle: View {
-    let text: String
-    let palette: PulseonPalette
-
-
-    init(_ text: String, palette: PulseonPalette) {
-        self.text = text
-        self.palette = palette
-    }
-
-    var body: some View {
-        Text(text)
-            .font(PulseonTheme.blockTitle)
-            .textCase(.uppercase)
-            .tracking(2.2)
-            .foregroundStyle(palette.inkFaint)
-    }
-}
