@@ -710,3 +710,42 @@ for scheme in [ColorScheme.dark, .light] {
         named: "pulseon-lancement-\(scheme == .dark ? "sombre" : "clair")"
     )
 }
+
+// MARK: - La fenêtre compacte
+
+@MainActor
+func compact(_ day: DayPresentation, scheme: ColorScheme, hover: CompactHover? = nil) -> some View {
+    let palette = PulseonTheme.palette(for: scheme)
+    return VStack(spacing: 0) {
+        CompactHeader(
+            screen: .constant(.day), title: "Mar 08 déc", canGoForward: false, palette: palette,
+            onPrevious: {}, onNext: {}
+        )
+        CompactDay(day: day, palette: palette, hover: hover)
+    }
+    .background(palette.groundGradient)
+    .environment(\.colorScheme, scheme)
+    .environment(\.appIcons, demoIcons)
+    .environment(\.pulseonGlass, false)
+}
+
+for scheme in [ColorScheme.dark, .light] {
+    shoot(
+        compact(editorialDay, scheme: scheme), size: CompactWindow.size,
+        named: "pulseon-compact-\(scheme == .dark ? "sombre" : "clair")"
+    )
+}
+for (name, hover) in [
+    ("anneau", CompactHover.device(.tv)), ("pouls", .moment(offset: 15.6 * 3600)), ("app", .app("Xcode")),
+] {
+    shoot(compact(editorialDay, scheme: .dark, hover: hover), size: CompactWindow.size, named: "pulseon-survol-\(name)")
+}
+
+shoot(
+    MomentBubble(
+        clock: "15:30", moment: DayMoment(device: .mac, entity: "Xcode", duration: 900), category: .development,
+        palette: PulseonTheme.dark
+    )
+    .padding(30).background(Color.black).environment(\.colorScheme, .dark).environment(\.pulseonGlass, false).environment(\.appIcons, demoIcons),
+    size: CGSize(width: 280, height: 130), named: "pulseon-bulle"
+)

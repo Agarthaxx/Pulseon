@@ -59,7 +59,8 @@ struct PulseonApp: App {
         Window("Pulseon", id: DashboardWindow.id) {
             DashboardWindow(browser: engine.browser, periods: engine.periods)
         }
-        .defaultSize(width: 860, height: 560)
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
         .modelContainer(engine.container)
     }
 }
@@ -135,21 +136,27 @@ private struct DashboardWindow: View {
 
         ZStack {
             VStack(spacing: 0) {
-                ScreenPicker(selection: $screen, palette: palette)
-                    .padding(.top, 12)
+                CompactHeader(
+                    screen: $screen,
+                    title: screen == .day ? Self.headerDate.string(from: browser.dayStart) : nil,
+                    canGoForward: browser.canGoForward,
+                    palette: palette,
+                    onPrevious: goBack,
+                    onNext: goForward
+                )
 
                 switch screen {
                 case .day:
-                    DayDashboard(
-                        load: browser.load,
-                        canGoForward: browser.canGoForward,
-                        onPrevious: { navigate(.backward, browser.goToPreviousDay) },
-                        onNext: { navigate(.forward, browser.goToNextDay) },
-                        onToday: { navigate(.forward, browser.goToToday) }
-                    )
-                    // L'identité change avec la journée : c'est ce qui fait que
-                    // SwiftUI remplace la vue au lieu de la mettre à jour, donc ce
-                    // qui rend une transition possible.
+                    Group {
+                        switch browser.load {
+                        case .loaded(let day):
+                            CompactDay(day: day, palette: palette)
+                        case .failed(let reason):
+                            Text("Lecture impossible — \(reason)")
+                                .foregroundStyle(palette.inkSoft)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
                     .id(browser.dayStart)
                     .transition(direction.transition)
                 case .week:
@@ -163,10 +170,6 @@ private struct DashboardWindow: View {
                     .id(periods.weekStart)
                     .transition(direction.transition)
                 case .timeline:
-                    // La chronologie regarde **la même journée** que l'écran du
-                    // jour, et partage donc son `DayBrowser` : deux navigations
-                    // séparées feraient dériver les deux écrans l'un de l'autre,
-                    // et basculer d'onglet changerait la date sans le dire.
                     DayTimeline(
                         load: browser.load,
                         canGoForward: browser.canGoForward,
@@ -178,10 +181,10 @@ private struct DashboardWindow: View {
                     .transition(direction.transition)
                 }
             }
-            // Le même ton que le haut du dégradé des écrans : cette bande porte le
-            // sélecteur, au-dessus de leur fond, et un aplat plus clair ou plus
-            // sombre y ferait une couture nette en travers de la fenêtre.
-            .background(palette.groundTop)
+            .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+            .clipped()
+            .background(palette.groundGradient)
+            .ignoresSafeArea()
             .background(keyboard)
             // Les icônes descendent par l'environnement : les lignes qui les
             // affichent sont imbriquées loin sous le dashboard, et les traverser
@@ -216,6 +219,12 @@ private struct DashboardWindow: View {
     }
 
     /// Navigue, en retenant le sens pour la transition.
+    private static let headerDate: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEE dd MMM")
+        return formatter
+    }()
+
     private func navigate(_ way: SlideDirection, _ move: () -> Void) {
         direction = way
         withAnimation(PulseonMotion.slide) { move() }

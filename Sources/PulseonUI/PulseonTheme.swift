@@ -227,7 +227,7 @@ public enum PulseonTheme {
     /// base des grands chiffres, elle tombe sinon tout en bas et se lit comme
     /// un indice de formule chimique.
     public static func unit(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .medium)
+        .system(size: size, weight: .light)
     }
 
     /// La tête d'un bloc.
