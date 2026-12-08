@@ -343,10 +343,11 @@ Ce qu'elle a déjà trouvé, et qu'aucun test ni compilateur ne signalait :
 - Une étiquette « PLAYSTATIO/N » coupée, et une grille horaire qui partait de
   midi — **un `ZStack` de rectangles d'un point ne mesure qu'un point de large**.
 
-## Sur iOS, le piège s'inverse
+## Une app Mac, pas une page web
 
-Le réflexe « faire du beau design » pousse à importer des habitudes web dans une
-app native, et ça se voit immédiatement. Une app iOS crédible respecte SF Pro, les
-matériaux système, Dynamic Type et les safe areas. La distinction se joue ensuite
-sur **un** élément signature — ici le rail de la journée — pas sur une
-réinvention des conventions.
+Pulseon est une app Mac et seulement une app Mac (2026-12-08). Le réflexe
+« faire du beau design » pousse à importer des habitudes web, et ça se voit
+immédiatement : une app native crédible respecte SF Pro, les matériaux système
+et le thème clair/sombre. La distinction se joue ensuite sur **un** élément
+signature — ici l'anneau de la journée — pas sur une réinvention des
+conventions.
