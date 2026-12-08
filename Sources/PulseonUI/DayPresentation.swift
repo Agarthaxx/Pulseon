@@ -6,6 +6,13 @@ import PulseonCore
 /// Porte ce que `DayDigest` ne peut pas savoir : à quelle date il correspond
 /// réellement, combien de temps cette journée-là a duré, et si elle est encore
 /// en cours. Les vues n'interrogent donc jamais le calendrier elles-mêmes.
+/// Une journée lue, ou la raison pour laquelle elle n'a pas pu l'être : un
+/// échec ne doit jamais se déguiser en journée vide.
+public enum DayLoad: Sendable {
+    case loaded(DayPresentation)
+    case failed(String)
+}
+
 public struct DayPresentation: Sendable {
     public let digest: DayDigest
     public let dayStart: Date

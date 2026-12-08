@@ -648,7 +648,28 @@ c'est l'écran le plus vu et le seul jamais dessiné) et **la grille heure × jo
 (« tu es sur ton Mac entre 14 h et 18 h, la télé après 21 h ») — le seul de la
 liste qui apprendrait à Arthur quelque chose qu'il ne sait pas déjà.
 
-### La direction artistique : éditoriale, arrêtée le 2026-08-24
+### La fenêtre compacte et l'identité noire (2026-12-08)
+
+Refonte demandée par Arthur : une fenêtre fixe de **1280 × 720, sans barre de
+titre** (« taille client League of Legends »), et une identité **noire et
+blanche, une seule couleur** (bleu électrique), qui suit le thème clair/sombre
+du Mac. Détail des règles dans la skill `pulseon-design`.
+
+- **L'écran du jour est `CompactDay`**, qui remplace `DayDashboard` et ses
+  cartes (Déroulé, Battement, ronds de catégories, comparaison) : tout tient
+  sans défiler. Les anciennes vues sont supprimées, pas gardées en option.
+- **Le survol ne montre que du mesuré.** `DayDigest.dominantMoment(from:to:)`
+  dit quelle app occupait une tranche (à égalité, la première rencontrée, pour
+  qu'un même survol dise toujours la même chose) ; `spans(of:)` rend les
+  moments d'une app. La bulle est en Liquid Glass sur macOS 26.
+- **`ImageRenderer` ne dessine pas le verre** : la bulle sortait vide en PNG.
+  La preview passe `\.pulseonGlass = false`, qui la remplace par un aplat.
+- **Une journée non mesurée n'a pas de courbe** dans le pouls : une ligne à
+  zéro affirmerait un zéro.
+- Semaine et Chronologie gardent leur page, dans la même fenêtre ; leurs
+  proportions vivent dans `PageLayout`.
+
+### La direction artistique : éditoriale, arrêtée le 2026-08-24 (remplacée le 2026-12-08)
 
 **Choisie par Arthur sur planche** — trois directions rendues côte à côte sur la
 même journée, à la taille de sa fenêtre : « la version editorial est vraiment

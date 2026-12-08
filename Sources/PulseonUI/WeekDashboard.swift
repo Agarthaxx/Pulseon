@@ -105,13 +105,13 @@ public struct WeekDashboardContent: View {
                 // Changer d'onglet ne doit pas changer la façon dont l'écran
                 // occupe la place.
                 ViewThatFits(in: .horizontal) {
-                    grid(period).frame(minWidth: DayDashboardContent.gridMinimumWidth)
-                    column(period).frame(maxWidth: DayDashboardContent.columnWidth)
+                    grid(period).frame(minWidth: PageLayout.gridMinimumWidth)
+                    column(period).frame(maxWidth: PageLayout.columnWidth)
                 }
             case .failed(let reason):
                 header(headline: "Semaine", situation: nil)
                 FailureCard(reason: reason, palette: palette)
-                    .frame(maxWidth: DayDashboardContent.columnWidth)
+                    .frame(maxWidth: PageLayout.columnWidth)
             }
         }
         .padding(22)
@@ -143,12 +143,12 @@ public struct WeekDashboardContent: View {
     @ViewBuilder
     private func grid(_ period: PeriodPresentation) -> some View {
         WeightedColumns(
-            weights: [DayDashboardContent.leadingWeight, DayDashboardContent.trailingWeight],
+            weights: [PageLayout.leadingWeight, PageLayout.trailingWeight],
             spacing: 14
         ) {
             WeekChartCard(
                 period: period, palette: palette,
-                ringDiameter: DayDashboardContent.gridRingDiameter
+                ringDiameter: PageLayout.gridRingDiameter
             )
 
             VStack(alignment: .leading, spacing: 14) {

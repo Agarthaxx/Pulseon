@@ -13,7 +13,7 @@ import PulseonUI
 public final class DayBrowser {
     /// La journée affichée, à minuit.
     public private(set) var dayStart: Date
-    public private(set) var load: DayDashboard.Load
+    public private(set) var load: DayLoad
 
     /// Ce que vaut la journée affichée par rapport aux précédentes, ou nil quand
     /// il n'y a pas de quoi comparer honnêtement.

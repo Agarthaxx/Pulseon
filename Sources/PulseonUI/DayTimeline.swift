@@ -15,7 +15,7 @@ import SwiftUI
 /// piste par appareil s'écroule au troisième écran, et c'est une règle
 /// structurelle du projet, pas une préférence.
 public struct DayTimeline: View {
-    private let load: DayDashboard.Load
+    private let load: DayLoad
     private let canGoForward: Bool
     private let onPrevious: () -> Void
     private let onNext: () -> Void
@@ -24,7 +24,7 @@ public struct DayTimeline: View {
     @Environment(\.colorScheme) private var scheme
 
     public init(
-        load: DayDashboard.Load,
+        load: DayLoad,
         canGoForward: Bool,
         onPrevious: @escaping () -> Void,
         onNext: @escaping () -> Void,
@@ -57,7 +57,7 @@ public struct DayTimeline: View {
 /// Le contenu, rendable seul — `ImageRenderer` ne rend rien de l'intérieur d'un
 /// `ScrollView`.
 public struct DayTimelineContent: View {
-    let load: DayDashboard.Load
+    let load: DayLoad
     let canGoForward: Bool
     let palette: PulseonPalette
     /// Sert au fond, dont le halo est plus discret en apparence claire.
@@ -67,7 +67,7 @@ public struct DayTimelineContent: View {
     let onToday: () -> Void
 
     public init(
-        load: DayDashboard.Load,
+        load: DayLoad,
         canGoForward: Bool,
         palette: PulseonPalette,
         onPrevious: @escaping () -> Void = {},

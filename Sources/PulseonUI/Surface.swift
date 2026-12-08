@@ -103,25 +103,13 @@ public struct PulseonBackground: View {
             // d'un cœur.
             RadialGradient(
                 colors: [
-                    palette.navy.opacity((isDark ? 0.20 : 0.07) * depth),
-                    palette.navy.opacity(0),
+                    palette.accent.opacity((isDark ? 0.10 : 0.04) * depth),
+                    palette.accent.opacity(0),
                 ],
                 center: UnitPoint(x: 0.5, y: 0.06),
                 startRadius: 0,
                 endRadius: 620
             )
-
-            // Le rappel d'or, en bas, très dilué.
-            RadialGradient(
-                colors: [
-                    palette.gold.opacity((isDark ? 0.07 : 0.05) * depth),
-                    palette.gold.opacity(0),
-                ],
-                center: UnitPoint(x: 0.88, y: 1.0),
-                startRadius: 0,
-                endRadius: 560
-            )
-
 
             // La vignette : les bords se referment.
             RadialGradient(
@@ -140,11 +128,8 @@ public struct PulseonBackground: View {
 
 /// Le titre d'une carte.
 ///
-/// Il était au même poids que le texte courant, donc les cartes n'avaient pas
-/// de tête : on lisait une liste de lignes sans savoir où commençait chaque
-/// rubrique. Les capitales espacées sont écartées — la skill de dessin les
-/// range parmi les tentations « pour faire technique » qui ont déjà été
-/// rejetées une fois.
+/// En petites capitales larges depuis l'identité noire : le titre n'a plus à
+/// structurer la page à lui seul, c'est le chiffre qui porte l'écran.
 struct CardTitle: View {
     let text: String
     let palette: PulseonPalette
@@ -158,12 +143,8 @@ struct CardTitle: View {
     var body: some View {
         Text(text)
             .font(PulseonTheme.blockTitle)
-            // Un titre gras et large se resserre : sans quoi il paraît étalé,
-            // ce qui est exactement ce qui fait « gabarit » plutôt que « composé ».
-            .tracking(-0.4)
-            // Le titre porte l'or : sans cadre autour du bloc, c'est lui seul
-            // qui dit « nouvelle rubrique ». L'or cesse d'être décoratif, il
-            // structure.
-            .foregroundStyle(palette.gold)
+            .textCase(.uppercase)
+            .tracking(2.2)
+            .foregroundStyle(palette.inkFaint)
     }
 }

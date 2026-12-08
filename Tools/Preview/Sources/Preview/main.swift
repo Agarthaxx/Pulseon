@@ -113,20 +113,6 @@ func shoot(_ view: some View, size: CGSize, named name: String) {
     }
 }
 
-/// **On rend `DayDashboardContent`, jamais `DayDashboard`.** Ce dernier enrobe
-/// son contenu dans un `ScrollView`, dont `ImageRenderer` ne rend rien : la
-/// sortie est alors un rectangle uni de la couleur du fond, et on croit à un
-/// bug de dessin alors que la vue est simplement hors champ.
-@MainActor
-func dashboard(_ load: DayDashboard.Load, canGoForward: Bool, scheme: ColorScheme) -> some View {
-    DayDashboardContent(
-        load: load,
-        canGoForward: canGoForward,
-        palette: PulseonTheme.palette(for: scheme)
-    )
-    .environment(\.colorScheme, scheme)
-    .environment(\.appIcons, demoIcons)
-}
 
 /// Les icônes de la journée de démonstration.
 ///
@@ -237,148 +223,6 @@ let denseDigest = DayDigest(
 
 let denseCategories = CategoryDigestBuilder(classify: denseAssignment.category(for:entity:))
     .build(from: denseDigest)
-
-MainActor.assumeIsolated {
-    // **Après le dernier bloc de la journée, et c'est important.** Le jeu de
-    // démonstration s'arrêtait à 19 h 24 alors que ses blocs courent jusqu'à
-    // 23 h 15 : la tête de lecture précédait donc du temps d'écran, un état que
-    // la vraie app ne peut pas produire (une session ouverte est bornée à
-    // l'horizon d'activité). Trouvé en regardant la carte « Déroulé », qui
-    // annonçait « dernier écran 23:15 — jusqu'ici » à 19 h 24.
-    let now = dayStart.addingTimeInterval(23.4 * 3600)
-    let today = DayPresentation(
-        digest: digest, dayStart: dayStart, dayLength: day, now: now,
-        categories: categories,
-        // Une journée en cours : la comparaison s'arrête donc à la même heure
-        // dans les journées de référence, et la phrase doit le dire.
-        comparison: DayComparison(
-            subject: macTotal, average: macTotal - 4_800, referenceDays: 7, isPartial: true
-        ),
-        // **Passe par le vrai `DayAnatomyBuilder`**, comme les catégories : une
-        // preview qui écrirait les quatre faits à la main ne pourrait pas voir
-        // un bug de découpage des traites.
-        anatomy: DayAnatomyBuilder().build(from: digest)
-    )
-
-    let dense = DayPresentation(
-        digest: denseDigest, dayStart: dayStart, dayLength: day, now: nil,
-        categories: denseCategories,
-        anatomy: DayAnatomyBuilder().build(from: denseDigest)
-    )
-
-    shoot(
-        dashboard(.loaded(today), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 860, height: 900), named: "pulseon-dark"
-    )
-    shoot(
-        dashboard(.loaded(today), canGoForward: true, scheme: .light),
-        size: CGSize(width: 860, height: 900), named: "pulseon-light"
-    )
-
-    // Une journée passée et vide : pas de tête de lecture, rien de branché.
-    let empty = DayPresentation(
-        digest: emptyDigest, dayStart: dayStart.addingTimeInterval(-3 * day),
-        dayLength: day, now: nil
-    )
-    shoot(
-        dashboard(.loaded(empty), canGoForward: true, scheme: .dark),
-        size: CGSize(width: 860, height: 700), named: "pulseon-empty"
-    )
-
-    // L'échec de lecture, qui ne doit pas ressembler à une journée à zéro.
-    shoot(
-        dashboard(.failed("Base introuvable"), canGoForward: true, scheme: .dark),
-        size: CGSize(width: 860, height: 400), named: "pulseon-failed"
-    )
-
-    // Une fenêtre étroite : la règle horaire doit s'alléger, les étiquettes
-    // tenir, et rien ne doit déborder.
-    shoot(
-        dashboard(.loaded(today), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 560, height: 900), named: "pulseon-narrow"
-    )
-
-    // Plus étroit encore : c'est le seul rendu où la carte « Déroulé » replie
-    // ses quatre faits en deux lignes. Un état qu'on ne rend pas est un état
-    // qu'on ne regarde jamais — et celui-ci ne se déclenche qu'en dessous de la
-    // largeur du cas « étroit » ci-dessus.
-    shoot(
-        dashboard(.loaded(today), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 440, height: 900), named: "pulseon-cramped"
-    )
-
-    // La grille en apparence claire. La maquette existe dans les deux, et une
-    // disposition validée seulement en sombre est une disposition à moitié
-    // regardée.
-    shoot(
-        dashboard(.loaded(today), canGoForward: false, scheme: .light),
-        size: CGSize(width: 1512, height: 949), named: "pulseon-grid-light"
-    )
-
-    // **Le pire cas de la grille : les dix catégories à la fois.**
-    //
-    // `AppCategory` en compte exactement dix, donc c'est le maximum qu'une
-    // journée puisse produire — pas une hypothèse, une borne. C'est la colonne
-    // de droite qui décide alors si la fenêtre défile ou non, et c'est
-    // exactement ce qu'Arthur a demandé de ne pas avoir. Un cas rare, mais qui
-    // doit être regardé plutôt que supposé.
-    shoot(
-        dashboard(.loaded(dense), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 1512, height: 949), named: "pulseon-dense"
-    )
-
-    // **La bascule entre la grille et la colonne.** Juste au-dessus du seuil :
-    // c'est la largeur la plus ingrate, celle où la grille est retenue de
-    // justesse et où ses deux colonnes sont les plus étroites qu'elles seront
-    // jamais. Si une jauge doit devenir illisible, c'est ici.
-    shoot(
-        dashboard(.loaded(today), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 1040, height: 900), named: "pulseon-grid-tight"
-    )
-
-    // **Le cas réel d'Arthur : un seul appareil branché.** C'est la journée
-    // normale sur sa machine, et c'est celle qui montrait un anneau d'un bleu
-    // uni — le dégradé linéaire ne se voyait qu'entre deux arcs.
-    let macOnlyDigest = DayDigest(
-        date: digest.date,
-        lanes: [
-            Lane(
-                device: .mac, total: macTotal, blocks: macBlocks,
-                topEntities: [EntityTotal(entity: "Firefox Developer Edition", total: 2.1 * 3600)],
-                isConnected: true
-            ),
-            Lane(device: .tv, total: 0, blocks: [], topEntities: [], isConnected: false),
-        ],
-        summedTotal: macTotal, coveredTotal: macTotal
-    )
-    shoot(
-        dashboard(
-            .loaded(
-                DayPresentation(
-                    digest: macOnlyDigest, dayStart: dayStart, dayLength: day, now: now,
-                    categories: Array(categories.prefix(3)),
-                    // L'autre cas de la comparaison : un écart si faible qu'il
-                    // ne distingue rien, et qui ne doit donc pas s'annoncer
-                    // comme un écart.
-                    comparison: DayComparison(
-                        subject: macTotal, average: macTotal - 120, referenceDays: 5,
-                        isPartial: true
-                    )
-                )
-            ),
-            canGoForward: false, scheme: .dark
-        ),
-        size: CGSize(width: 1000, height: 900), named: "pulseon-mac-only"
-    )
-
-    // **La vraie fenêtre d'Arthur fait 1512 points de large.** Ne regarder que
-    // des rendus étroits avait laissé passer une mise en page étirée, où
-    // l'anneau se perd au milieu d'une carte immense.
-    shoot(
-        dashboard(.loaded(today), canGoForward: false, scheme: .dark),
-        size: CGSize(width: 1512, height: 949), named: "pulseon-wide"
-    )
-}
 
 // MARK: - La semaine
 
@@ -545,7 +389,7 @@ MainActor.assumeIsolated {
 
 MainActor.assumeIsolated {
     @MainActor
-    func timeline(_ load: DayDashboard.Load, canGoForward: Bool, scheme: ColorScheme)
+    func timeline(_ load: DayLoad, canGoForward: Bool, scheme: ColorScheme)
         -> some View
     {
         DayTimelineContent(
@@ -649,13 +493,6 @@ let editorialDay = DayPresentation(
     anatomy: DayAnatomyBuilder().build(from: digest)
 )
 
-for scheme in [ColorScheme.dark, .light] {
-    shoot(
-        dashboard(.loaded(editorialDay), canGoForward: false, scheme: scheme),
-        size: CGSize(width: 1512, height: 949),
-        named: "pulseon-jour-\(scheme == .dark ? "sombre" : "clair")"
-    )
-}
 
 // MARK: - L'en-tête d'une journée passée
 
@@ -675,30 +512,6 @@ let pastDay = DayPresentation(
     today: dayStart
 )
 
-/// Et la veille, qui doit se dire « Hier » plutôt que se compter en jours.
-let yesterday = DayPresentation(
-    digest: digest, dayStart: dayStart.addingTimeInterval(-day), dayLength: day,
-    now: nil,
-    categories: categories,
-    anatomy: DayAnatomyBuilder().build(from: digest),
-    today: dayStart
-)
-
-for (name, presented) in [("passee", pastDay), ("hier", yesterday)] {
-    shoot(
-        dashboard(.loaded(presented), canGoForward: true, scheme: .dark),
-        size: CGSize(width: 1512, height: 949),
-        named: "pulseon-journee-\(name)"
-    )
-}
-
-/// Le même en fenêtre étroite : une date en 27 points, un bouton de retour et
-/// deux chevrons sur une seule ligne, c'est là que ça casse s'il y a lieu.
-/// « Journée » tenait toujours ; « Vendredi 21 août » est deux fois plus long.
-shoot(
-    dashboard(.loaded(pastDay), canGoForward: true, scheme: .dark),
-    size: CGSize(width: 560, height: 2200), named: "pulseon-journee-passee-etroite"
-)
 
 // MARK: - L'écran de lancement
 
@@ -709,4 +522,54 @@ for scheme in [ColorScheme.dark, .light] {
         size: CGSize(width: 860, height: 560),
         named: "pulseon-lancement-\(scheme == .dark ? "sombre" : "clair")"
     )
+}
+
+// MARK: - La fenêtre compacte
+
+@MainActor
+func compact(_ day: DayPresentation, scheme: ColorScheme, hover: CompactHover? = nil) -> some View {
+    let palette = PulseonTheme.palette(for: scheme)
+    return VStack(spacing: 0) {
+        CompactHeader(
+            screen: .constant(.day), title: "Mar 08 déc", canGoForward: false, palette: palette,
+            onPrevious: {}, onNext: {}
+        )
+        CompactDay(day: day, palette: palette, hover: hover)
+    }
+    .background(palette.groundGradient)
+    .environment(\.colorScheme, scheme)
+    .environment(\.appIcons, demoIcons)
+    .environment(\.pulseonGlass, false)
+}
+
+for scheme in [ColorScheme.dark, .light] {
+    shoot(
+        compact(editorialDay, scheme: scheme), size: CompactWindow.size,
+        named: "pulseon-compact-\(scheme == .dark ? "sombre" : "clair")"
+    )
+}
+for (name, hover) in [
+    ("anneau", CompactHover.device(.tv)), ("pouls", .moment(offset: 15.6 * 3600)), ("app", .app("Xcode")),
+] {
+    shoot(compact(editorialDay, scheme: .dark, hover: hover), size: CompactWindow.size, named: "pulseon-survol-\(name)")
+}
+
+shoot(
+    MomentBubble(
+        clock: "15:30", moment: DayMoment(device: .mac, entity: "Xcode", duration: 900), category: .development,
+        palette: PulseonTheme.dark
+    )
+    .padding(30).background(Color.black).environment(\.colorScheme, .dark).environment(\.pulseonGlass, false).environment(\.appIcons, demoIcons),
+    size: CGSize(width: 280, height: 130), named: "pulseon-bulle"
+)
+
+let denseDay = DayPresentation(
+    digest: denseDigest, dayStart: dayStart, dayLength: day, now: nil,
+    categories: denseCategories, anatomy: DayAnatomyBuilder().build(from: denseDigest), today: dayStart
+)
+let emptyCompactDay = DayPresentation(
+    digest: emptyDigest, dayStart: dayStart.addingTimeInterval(-3 * day), dayLength: day, now: nil, today: dayStart
+)
+for (name, presented) in [("dense", denseDay), ("vide", emptyCompactDay), ("passee", pastDay)] {
+    shoot(compact(presented, scheme: .dark), size: CompactWindow.size, named: "pulseon-compact-\(name)")
 }
