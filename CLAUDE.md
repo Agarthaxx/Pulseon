@@ -2649,6 +2649,12 @@ Ne pas relancer la discussion iPhone sans relire la section contrainte.
   en une session trois défauts qu'aucun test ne voyait, dont une grille horaire
   qui partait de midi.
 
+### Agents (`.claude/agents/`)
+
+`pulseon-front`, `pulseon-back`, `pulseon-tests`, et `pulseon-security` (lecture
+seule). Chacun recopie les pièges de son domaine : **une règle qui change ici
+change aussi dans l'agent qui la recopie.**
+
 ### Installées via `npx skills add` (voir `skills-lock.json`)
 
 - `frontend-design` (anthropics/skills) — direction visuelle
