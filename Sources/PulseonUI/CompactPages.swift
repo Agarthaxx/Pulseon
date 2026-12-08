@@ -228,13 +228,15 @@ public struct CompactTimeline: View {
             }
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 let lit = cursor.map { row.isActive(at: $0) } ?? true
-                ForEach(row.spans, id: \.start) { span in
+                ForEach(row.pieces, id: \.start) { piece in
                     let color = PulseonTheme.color(for: row.device, in: palette)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(color.opacity((row.isNamed ? 0.92 : 0.7) * (lit ? 1 : 0.35)))
-                        .shadow(color: color.opacity(lit ? 0.4 * palette.glow : 0), radius: 5)
-                        .frame(width: max(3, x(span.end) - x(span.start)), height: 16)
-                        .offset(x: x(span.start), y: Self.axisHeight + CGFloat(index) * Self.rowHeight + 17)
+                    // Un seul morceau par période d'usage ; sa densité dit la
+                    // part du créneau réellement passée sur l'app.
+                    let density = 0.2 + 0.75 * piece.density
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(color.opacity((row.isNamed ? density : density * 0.8) * (lit ? 1 : 0.35)))
+                        .frame(width: max(3, x(piece.end) - x(piece.start)), height: 18)
+                        .offset(x: x(piece.start), y: Self.axisHeight + CGFloat(index) * Self.rowHeight + 16)
                 }
             }
             // La tête de lecture n'existe que sur aujourd'hui.
@@ -296,6 +298,38 @@ struct TimelineTrack: Identifiable {
     let isNamed: Bool
     let total: TimeInterval
     let spans: [DaySpan]
+    /// Les périodes d'usage : des passages séparés de moins de vingt minutes
+    /// forment un seul morceau. Sur une vraie journée, on passe d'une app à
+    /// l'autre sans arrêt — Ghostty, 92 sessions dont 87 de moins de deux
+    /// minutes le 2026-12-08 — et chaque passage dessiné à part donnait une
+    /// poussière de pilules illisible.
+    var pieces: [Piece] { Self.pieces(of: spans) }
+
+    struct Piece {
+        let start: TimeInterval
+        let end: TimeInterval
+        /// La part du morceau où l'app occupait vraiment l'écran, de 0 à 1.
+        let density: Double
+    }
+
+    static let pieceGap: TimeInterval = 20 * 60
+
+    static func pieces(of spans: [DaySpan]) -> [Piece] {
+        var groups: [[DaySpan]] = []
+        for span in spans.sorted(by: { $0.start < $1.start }) {
+            if let last = groups.last?.last, span.start - last.end < pieceGap {
+                groups[groups.count - 1].append(span)
+            } else {
+                groups.append([span])
+            }
+        }
+        return groups.map { group in
+            let start = group[0].start
+            let end = group.map(\.end).max() ?? start
+            let used = group.reduce(0) { $0 + $1.end - $1.start }
+            return Piece(start: start, end: end, density: end > start ? min(1, used / (end - start)) : 1)
+        }
+    }
 
     func isActive(at offset: TimeInterval) -> Bool {
         spans.contains { $0.start <= offset && offset < $0.end }

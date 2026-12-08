@@ -705,6 +705,12 @@ du Mac. Détail des règles dans la skill `pulseon-design`.
   télé sans app garde sa ligne. Au-delà de neuf lignes, le reste est **dit**
   (« et 4 autres · 12 min »), jamais caché. `RailLayout` et `TimelineGeometry`
   sont partis avec le rail.
+- **Un morceau par période d'usage, pas un trait par passage.** Validée sur une
+  démo à longs blocs, la première version devenait une poussière de pilules sur
+  la vraie base (Ghostty : 92 sessions dont 87 de moins de deux minutes). Des
+  passages à moins de vingt minutes forment un morceau ; **son opacité dit la
+  part réellement passée sur l'app**, et le total à gauche reste exact. La
+  preview porte désormais une journée fragmentée comme la vraie.
 - **La barre de titre masquée garde sa place dans la zone sûre.** Sans
   `.ignoresSafeArea()` sur la racine, la fenêtre mesurait 1280 × 748 — relevé
   par `CGWindowListCopyWindowInfo`, invisible en PNG puisque `ImageRenderer`

@@ -608,3 +608,52 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
     }
 }
 
+
+// MARK: - La chronologie d'une vraie journée : des centaines de passages
+
+/// **Comme la base d'Arthur, pas comme une démo** : le 2026-12-08, Ghostty
+/// comptait 92 sessions dont 87 de moins de deux minutes. La première version
+/// de la chronologie, validée sur des blocs longs, devenait une poussière de
+/// pilules sur ses vraies données.
+MainActor.assumeIsolated {
+    var blocks: [TraceBlock] = []
+    let apps = ["Ghostty", "Firefox Developer Edition", "Ghostty", "Finder", "Ghostty", "Firefox Developer Edition"]
+    for (from, to) in [(9.2, 12.1), (13.6, 17.8), (21.0, 22.4)] {
+        var t = from * 3600
+        var i = 0
+        while t < to * 3600 {
+            let length = TimeInterval(40 + (i * 37) % 160)
+            blocks.append(TraceBlock(entity: apps[i % apps.count], startOffset: t, duration: length))
+            t += length + TimeInterval((i * 13) % 50)
+            i += 1
+        }
+    }
+    let total = blocks.reduce(0) { $0 + $1.duration }
+    let choppy = DayDigest(
+        date: digest.date,
+        lanes: [Lane(device: .mac, total: total, blocks: blocks, topEntities: [], isConnected: true)],
+        summedTotal: total, coveredTotal: total
+    )
+    let presented = DayPresentation(
+        digest: choppy, dayStart: dayStart, dayLength: 86_400,
+        now: dayStart.addingTimeInterval(22.5 * 3600),
+        categories: CategoryDigestBuilder(classify: assignment.category(for:entity:)).build(from: choppy)
+    )
+    for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+        let palette = PulseonTheme.palette(for: scheme)
+        shoot(
+            VStack(spacing: 0) {
+                CompactHeader(
+                    screen: .constant(.timeline), title: "Mar. 08 déc.", canGoForward: false,
+                    palette: palette, onPrevious: {}, onNext: {}
+                )
+                CompactTimeline(day: presented, palette: palette)
+            }
+            .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+            .background(palette.groundGradient)
+            .environment(\.colorScheme, scheme)
+            .environment(\.appIcons, demoIcons),
+            size: CompactWindow.size, named: "pulseon-timeline-vraie-\(name)"
+        )
+    }
+}

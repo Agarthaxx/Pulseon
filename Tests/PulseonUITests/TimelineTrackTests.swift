@@ -49,4 +49,20 @@ import Testing
         let window = TimelineTrack.window(of: TimelineTrack.tracks(in: presented), in: presented)
         #expect(window == (8 * 3600)...(11 * 3600))
     }
+
+    /// Des passages rapprochés forment un seul morceau, dont la densité dit la
+    /// part réellement passée sur l'app ; une vraie pause en ouvre un autre.
+    @Test func passagesRapprochesFormentUnMorceau() throws {
+        let pieces = TimelineTrack.pieces(of: [
+            DaySpan(start: 0, end: 60),
+            DaySpan(start: 300, end: 420),
+            DaySpan(start: 600, end: 720),
+            DaySpan(start: 3600, end: 4200),
+        ])
+        #expect(pieces.count == 2)
+        let first = try #require(pieces.first)
+        #expect(first.start == 0)
+        #expect(first.end == 720)
+        #expect(first.density == 300.0 / 720.0)
+    }
 }
