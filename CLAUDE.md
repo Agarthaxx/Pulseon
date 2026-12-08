@@ -648,6 +648,25 @@ c'est l'écran le plus vu et le seul jamais dessiné) et **la grille heure × jo
 (« tu es sur ton Mac entre 14 h et 18 h, la télé après 21 h ») — le seul de la
 liste qui apprendrait à Arthur quelque chose qu'il ne sait pas déjà.
 
+### Le panneau du bord de l'écran (2026-12-08)
+
+Le curseur qui s'attarde 0,3 s contre le **bord droit** fait sortir un panneau
+de verre : total du jour, ce qui occupe l'écran depuis une minute, pouls, trois
+premières apps. Il se referme quand le curseur s'en va ; un clic ouvre la
+fenêtre. Bord droit parce que, sur la machine d'Arthur, le bas porte le Dock
+masqué et le coin bas-droit une Note rapide.
+
+- **Une bande invisible de 2 points** (`EdgeReveal`), pas un moniteur global de
+  la souris : rien ne tourne tant qu'on n'y entre pas. Prix assumé : elle prend
+  les clics sur ces 2 points. Une bande entièrement transparente laisserait
+  passer la souris, d'où une opacité de 0,4 %.
+- **Le panneau ne s'active jamais** (`nonactivatingPanel`) : l'app en cours
+  garde le clavier.
+- **Sa vue est détruite à la fermeture.** Elle lit la journée, qui change à la
+  seconde ; vivante dans une fenêtre cachée, elle se redessinerait pour personne.
+- Un glisser vers le bord (bouton enfoncé) ne déclenche rien.
+- Il remplace l'étape « panneau de barre de menu » de la feuille de route.
+
 ### La fenêtre compacte et l'identité noire (2026-12-08)
 
 Refonte demandée par Arthur : une fenêtre fixe de **1280 × 720, sans barre de

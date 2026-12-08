@@ -142,6 +142,13 @@ public final class CollectionEngine {
         RunLoop.main.add(tick, forMode: .common)
     }
 
+    /// La journée en cours, prête à dessiner. Lit `today`, donc une vue qui
+    /// l'appelle se redessine au tick : à réserver à une vue visible.
+    public func todayPresentation(now: Date = Date()) -> DayPresentation? {
+        guard let today else { return nil }
+        return browser.present(today, dayStart: Calendar.current.startOfDay(for: now), now: now)
+    }
+
     /// Relit le disque, puis recalcule.
     public func refresh() {
         reloadFromStore()

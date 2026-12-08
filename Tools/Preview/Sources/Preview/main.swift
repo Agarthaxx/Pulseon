@@ -573,3 +573,18 @@ let emptyCompactDay = DayPresentation(
 for (name, presented) in [("dense", denseDay), ("vide", emptyCompactDay), ("passee", pastDay)] {
     shoot(compact(presented, scheme: .dark), size: CompactWindow.size, named: "pulseon-compact-\(name)")
 }
+
+// MARK: - Le panneau du bord de l'écran
+
+for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+    let palette = PulseonTheme.palette(for: scheme)
+    shoot(
+        EdgePanel(day: editorialDay, palette: palette)
+            .padding(30)
+            .background(palette.groundGradient)
+            .environment(\.colorScheme, scheme)
+            .environment(\.appIcons, demoIcons)
+            .environment(\.pulseonGlass, false),
+        size: CGSize(width: 380, height: 500), named: "pulseon-bord-\(name)"
+    )
+}
