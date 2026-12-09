@@ -269,7 +269,7 @@ tiers n'est appelé.
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # Xcode complet requis
-swift build && swift test          # 209 tests, 20 suites, tous verts
+swift build && swift test          # 227 tests, 23 suites, tous verts
 
 ./Scripts/preview.sh               # rend les vues en PNG et les ouvre
 ./Scripts/build-app.sh             # fabrique Pulseon.app, sans projet Xcode
@@ -278,7 +278,7 @@ swift build && swift test          # 209 tests, 20 suites, tous verts
 | | |
 |---|---|
 | Code | 7 932 lignes de Swift, 4 paquets |
-| Tests | 3 500 lignes, **209 tests**, 20 suites |
+| Tests | 4 051 lignes, **227 tests**, 23 suites |
 | Historique | 205 commits, 62 PR relues et mergées, depuis le 14 août |
 | Données réelles | 28 391 sessions mesurées sur ma machine |
 

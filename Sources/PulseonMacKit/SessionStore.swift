@@ -71,15 +71,17 @@ public enum StoreLocation {
     /// - Returns: le conteneur, et un message d'erreur si la persistance a
     ///   échoué. Dans ce cas le conteneur est en mémoire : l'agent continue de
     ///   tourner et affiche la panne, au lieu de mourir au lancement.
+    /// - Parameter url: la vraie base par défaut ; un dossier temporaire en
+    ///   test, pour éprouver l'ouverture d'un fichier abîmé sans toucher au vrai.
     @MainActor
-    public static func makeContainer() -> (ModelContainer, String?) {
+    public static func makeContainer(at url: URL = storeURL) -> (ModelContainer, String?) {
         do {
             try FileManager.default.createDirectory(
-                at: directory, withIntermediateDirectories: true
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true
             )
             let container = try ModelContainer(
                 for: StoredSession.self, StoredApp.self,
-                configurations: ModelConfiguration(url: storeURL)
+                configurations: ModelConfiguration(url: url)
             )
             return (container, nil)
         } catch {

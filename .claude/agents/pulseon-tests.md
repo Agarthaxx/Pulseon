@@ -32,6 +32,9 @@ les erreurs pointent le mauvais endroit.
   le matin est un faux test. Injecter l'horloge, partir de minuit.
 - Jamais de `* 86 400` : couvrir les journées de 23 et 25 h.
 - Ne jamais ouvrir la vraie base : conteneur en mémoire ou dossier temporaire.
+- Ce qui dépend du disque (colonne NULL, réouverture, taille, journal) se
+  teste sur `OnDiskBase`, pas en mémoire. Un test qui ne fait que lire un an
+  de données prend `OnDiskBase.sharedYear()` au lieu d'en remplir une.
 
 ## Ce qu'un bon test ici vérifie
 

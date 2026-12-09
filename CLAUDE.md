@@ -290,6 +290,13 @@ swift build && swift test
 - **Un test qui échoue sans raison, ou une suite qui meurt sur un signal 11,
   c'est un build incrémental périmé** : `swift package clean` (et
   `--package-path Tools/Preview` pour la preview).
+- **La base sur disque a ses propres tests** (`OnDiskBase`, dossier
+  temporaire) : relecture après réouverture, réparation d'un crash, fichier
+  abîmé jamais écrasé, aucune écriture sans vrai événement, et les lectures
+  de l'app sur un an synthétique à la densité réelle (~300 sessions/jour),
+  écrit une fois pour toutes les suites. Ils font passer `swift test` à
+  ~15 s. Les plafonds sont des filets loin au-dessus des mesures, notées
+  dans `StorePerformanceTests`.
 - **Nommer la variable d'une fermeture imbriquée** : un `$0` dans un `map`
   dans un `map` a fait calculer des durées nulles qui compilaient sans un mot.
 
