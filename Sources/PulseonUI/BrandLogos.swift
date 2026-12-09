@@ -12,7 +12,7 @@ import SwiftUI
 /// à un tiers ce qu'on regarde, ce qui détruit la promesse « rien ne sort de ta
 /// machine ». Et dessiné plutôt qu'embarqué en PNG, pour la même raison que
 /// `PulseonAppIcon` : la même vue rend net le rond de 48 points comme la puce
-/// de 14 d'une liste, et elle sert telle quelle à l'app iOS.
+/// de 14 d'une liste.
 ///
 /// La liste est courte exprès : on n'y ajoute un logo que pour une app que la
 /// télé a vraiment nommée. Une app absente garde son glyphe, qui reste vrai.

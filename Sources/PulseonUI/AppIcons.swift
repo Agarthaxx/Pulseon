@@ -3,10 +3,9 @@ import SwiftUI
 /// Comment `PulseonUI` obtient l'icône d'une app sans jamais connaître AppKit.
 ///
 /// **C'est le corollaire de la règle « rien d'AppKit ici ».** Une icône
-/// d'application se lit avec `NSWorkspace` sur macOS et `UIImage` sur iOS ;
-/// aucun des deux ne compile sur l'autre plateforme. Les vues ne peuvent donc
-/// pas aller chercher l'icône elles-mêmes — elles reçoivent une fonction qui
-/// sait le faire, et chaque plateforme fournit la sienne.
+/// d'application se lit avec `NSWorkspace`, qui est d'AppKit. Les vues ne vont
+/// donc pas la chercher elles-mêmes — elles reçoivent une fonction qui sait le
+/// faire : la vraie dans l'app, aucune (ou une fausse) en preview et en test.
 ///
 /// **Rendre nil est une vraie réponse, pas un échec à cacher** : une app
 /// désinstallée n'a plus d'icône, et une app de la télé sans logo connu n'en a
