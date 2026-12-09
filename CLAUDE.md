@@ -244,7 +244,10 @@ panneau a été écarté : c'est par là qu'on en sort. Lancée à la main, l'ap
 ouvre sa fenêtre ; lancée par le `LaunchAgent`, elle ne reçoit aucun Apple
 Event et reste au bord. La fenêtre est une `NSWindow` faite à la main
 (`Agent`) : une scène SwiftUI ne s'ouvre que depuis une vue vivante, et il
-n'y en a plus quand la fenêtre est fermée. Le panneau lit la journée à la
+n'y en a plus quand la fenêtre est fermée. **Pas d'`App` SwiftUI du tout** :
+elle exige une scène, et la scène `Settings` vide laissait une fenêtre
+« Pulseon Settings » fantôme à côté de la vraie. Le `@main` démarre AppKit et
+pose une barre de menus minimale, sans « Quitter » ⌘Q. Le panneau lit la journée à la
 seconde (le disque chaque minute, le tick n'additionne) ; un échec de lecture
 y affiche un tiret, jamais un zéro.
 
