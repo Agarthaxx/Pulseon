@@ -201,6 +201,8 @@ blanche à une seule couleur** (bleu électrique), qui suit le thème du Mac
 peint. En sombre, le noir reste opaque. Règles visuelles dans la skill
 `pulseon-design`.
 
+- **Le logo de l'en-tête est le bouton d'accueil** : il ramène au jour
+  d'aujourd'hui depuis n'importe quel écran (2026-12-09).
 - **Jour** (`CompactDay`) : l'anneau de la journée par appareil, quatre faits
   (premier écran, dernier écran ou « jusqu'ici », plus longue traite,
   coupures, écart à l'habitude), le pouls de la journée par quart d'heure, les

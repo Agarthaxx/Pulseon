@@ -261,7 +261,8 @@ private struct DashboardWindow: View {
                     canGoForward: screen == .week ? periods.canGoForward : browser.canGoForward,
                     palette: palette,
                     onPrevious: goBack,
-                    onNext: goForward
+                    onNext: goForward,
+                    onHome: goHome
                 )
 
                 switch screen {
@@ -429,6 +430,13 @@ private struct DashboardWindow: View {
         case .week: navigate(.forward, periods.goToCurrentWeek)
         case .settings: break
         }
+    }
+
+    /// Le logo : l'accueil, c'est la journée d'aujourd'hui, depuis n'importe
+    /// quel écran.
+    private func goHome() {
+        if screen != .day { screen = .day }
+        if browser.canGoForward { navigate(.forward, browser.goToToday) }
     }
 
     private func goBack() {
