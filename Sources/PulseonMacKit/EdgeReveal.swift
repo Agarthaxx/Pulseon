@@ -29,10 +29,6 @@ public final class EdgeReveal {
     static let unattended: TimeInterval = 5
 
     public let state = EdgeDockState()
-    /// Appelé quand un balayage vers la gauche demande la fenêtre. Voir
-    /// `SwipeToOpen`.
-    public var onSwipeOpen: (() -> Void)?
-    private var swipe = SwipeToOpen()
     private let root: (EdgeDockState) -> AnyView
     private var window: NSPanel?
     private var pending: DispatchWorkItem?
@@ -63,7 +59,6 @@ public final class EdgeReveal {
         let tracking = TrackingView()
         tracking.onEnter = { [weak self] in self?.entered() }
         tracking.onExit = { [weak self] in self?.scheduleClose() }
-        tracking.onScroll = { [weak self] event in self?.scrolled(event) }
         let host = NSHostingView(rootView: root(state))
         host.autoresizingMask = [.width, .height]
         tracking.addSubview(host)
@@ -150,24 +145,6 @@ public final class EdgeReveal {
         }
     }
 
-    /// Les défilements n'arrivent que tant que le curseur est sur la petite
-    /// fenêtre du bord : aucun moniteur global, rien à payer le reste du temps.
-    private func scrolled(_ event: NSEvent) {
-        // Un trackpad seulement : la molette d'une souris compte en lignes,
-        // pas en points, et n'a pas de début ni de fin de geste.
-        guard state.isOpen, event.hasPreciseScrollingDeltas else { return }
-        let phase: SwipeToOpen.Phase =
-            if !event.momentumPhase.isEmpty { .momentum }
-            else if event.phase.contains(.began) { .began }
-            else if event.phase.contains(.ended) || event.phase.contains(.cancelled) { .ended }
-            else { .changed }
-        // Le défilement naturel inverse le signe : on revient aux doigts.
-        let sign: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1
-        if swipe.feed(phase, fingerDX: sign * event.scrollingDeltaX, fingerDY: sign * event.scrollingDeltaY) {
-            onSwipeOpen?()
-        }
-    }
-
     private func schedule(after delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
         pending?.cancel()
         let item = DispatchWorkItem { MainActor.assumeIsolated { action() } }
@@ -180,7 +157,6 @@ public final class EdgeReveal {
 private final class TrackingView: NSView {
     var onEnter: () -> Void = {}
     var onExit: () -> Void = {}
-    var onScroll: (NSEvent) -> Void = { _ in }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -193,6 +169,5 @@ private final class TrackingView: NSView {
 
     override func mouseEntered(with event: NSEvent) { onEnter() }
     override func mouseExited(with event: NSEvent) { onExit() }
-    override func scrollWheel(with event: NSEvent) { onScroll(event) }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
