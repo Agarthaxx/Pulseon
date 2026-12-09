@@ -81,7 +81,7 @@ sans fin tient le cycle d'affichage éveillé. Tout mouvement de Pulseon se joue
 **une fois, à l'apparition, puis se tait**.
 
 **L'écran de lancement** (`LaunchSplash`) se joue à **l'ouverture de la
-fenêtre**, jamais au démarrage du processus — un agent de barre de menu vit des
+fenêtre**, jamais au démarrage du processus — un agent au bord de l'écran vit des
 jours sans fenêtre, donc un écran de lancement au démarrage serait dessiné pour
 personne. Sa barre **ne mesure rien** : d'où aucun pourcentage affiché (ce serait
 un chiffre inventé), une durée courte, et **les couleurs de la marque et jamais

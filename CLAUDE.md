@@ -83,8 +83,8 @@ une définition d'« actif » décidée par chaque collecteur pour son appareil.
 
 ## Le collecteur Mac
 
-L'app est un **agent de barre de menu** qui collecte en continu, fenêtre
-ouverte ou non. La fenêtre ne fait que lire ce qui est déjà en base.
+L'app est un **agent sans barre de menu, qui vit au bord droit de l'écran**
+et collecte en continu, fenêtre ouverte ou non. La fenêtre ne fait que lire ce qui est déjà en base.
 
 **Ce que « actif » veut dire.** Clavier/souris **ou** l'assertion
 `PreventUserIdleDisplaySleep` (une vidéo en lecture) — sans elle, deux heures
@@ -232,16 +232,27 @@ la souris : la fenêtre fait 12 × 160 points au repos et ne grandit qu'à
 l'ouverture, **avec 44 points de marge pour la lueur** — à la taille exacte de
 la carte, le flou était coupé net et dessinait un carré bleu.
 
-**La barre de menu** affiche le total du jour à la seconde (`3h07:12`). Le
-disque est relu chaque minute, le tick d'une seconde ne fait qu'une addition.
-`Label` y jette le texte en silence : il faut un `Text` qui interpole l'image.
-Une lecture qui échoue affiche un tiret, jamais un zéro.
+**Plus de barre de menu** (2026-12-09, « pas de pollution visuelle en haut »).
+Tout ce qu'elle portait est dans l'écran **Réglages** (⌘4 ou ⌘,) ; ses alertes
+sont passées au bord : la languette devient **pointillée** quand rien n'est
+mesuré (collecte suspendue ou en panne — pas la télé injoignable, le Mac
+quitte la maison), et le panneau le dit en toutes lettres. Trois chemins vers
+la fenêtre : un clic sur le panneau, un **balayage à deux doigts vers la
+gauche** (`SwipeToOpen`, 60 points, l'élan ignoré), et **relancer l'app**,
+le filet si le bord devenait inaccessible. Un frôlement du bord gauche du
+panneau a été écarté : c'est par là qu'on en sort. Lancée à la main, l'app
+ouvre sa fenêtre ; lancée par le `LaunchAgent`, elle ne reçoit aucun Apple
+Event et reste au bord. La fenêtre est une `NSWindow` faite à la main
+(`Agent`) : une scène SwiftUI ne s'ouvre que depuis une vue vivante, et il
+n'y en a plus quand la fenêtre est fermée. Le panneau lit la journée à la
+seconde (le disque chaque minute, le tick n'additionne) ; un échec de lecture
+y affiche un tiret, jamais un zéro.
 
 **L'app n'apparaît dans le Dock que fenêtre ouverte** (`DockPresence`) :
 `LSUIElement` garde ⌘Q hors de portée, sans quoi quitter la fenêtre
 arrêterait la collecte. Deux pièges : la fenêtre qui se ferme est encore dans
-`NSApp.windows` au moment de `willClose`, et l'élément de barre de menu porte
-lui aussi une fenêtre (d'où le critère `.titled`). Le retour en `.accessory`
+`NSApp.windows` au moment de `willClose`, et la languette du bord porte elle
+aussi une fenêtre (d'où le critère `.titled`). Le retour en `.accessory`
 attend 250 ms que l'animation de fermeture soit finie. Le plein écran est
 désactivé, et la racine porte `.ignoresSafeArea()` — sans elle la fenêtre
 mesurait 1280 × 748.
@@ -264,15 +275,16 @@ Mesuré, pas supposé (banc `Tools/Preview`, cible `Bench`) :
   `repeatForever` coûtait un cœur entier, et un point de 8 px seul dans une
   fenêtre vide aussi. D'où la règle 5.
 - **Le coût d'une valeur qui change se paie sur toute la vue qui la lit.** Le
-  titre de la barre lu dans le corps de l'app faisait réévaluer toutes les
-  scènes chaque seconde : 6,4 % d'un cœur, 1,6 % une fois isolé dans
-  `MenuBarLabel`. Lire ce qui change depuis la plus petite vue possible.
+  titre de l'ancienne barre de menu, lu dans le corps de l'app, faisait
+  réévaluer toutes les scènes chaque seconde : 6,4 % d'un cœur, 1,6 % une fois
+  isolé dans une petite vue. Lire ce qui change depuis la plus petite vue
+  possible.
 - **Optimiser avant d'avoir isolé la cause ne coûte que du temps** : trois
   optimisations du halo n'avaient rien changé.
 
 ## Données
 
-**L'export** (`DataExport`, CSV ou JSON depuis le menu) sort le **brut**,
+**L'export** (`DataExport`, CSV ou JSON depuis les Réglages) sort le **brut**,
 jamais l'agrégat : une session ouverte n'a pas de fin, une entité absente reste
 vide, les champs inconnus sortent en `null`, chaque instant porte son décalage
 horaire, l'échappement RFC 4180 est complet, et les noms commençant par `=` ne
@@ -319,10 +331,10 @@ Puis vérifier, aucune vérification ne se déduisant des autres : `pgrep -x
 Pulseon | wc -l` vaut 1 ; `sfltool dumpbtm | grep -A6 -i pulseon` montre une
 seule inscription `legacy agent` ; `PulseonBuildCommit` de l'`Info.plist` vaut
 le commit courant ; la base a écrit une session dans la minute. Deux fois, des
-« bugs » n'étaient qu'un binaire périmé : c'est pour ça que le menu affiche la
+« bugs » n'étaient qu'un binaire périmé : c'est pour ça que les Réglages affichent la
 date et le commit du build (`BuildStamp`, `+` si l'arbre était modifié).
 
-**Démarrage automatique** : un `LaunchAgent`, activé depuis le menu de l'app et
+**Démarrage automatique** : un `LaunchAgent`, activé depuis les Réglages et
 seulement de là. `SMAppService` exige une vraie signature, la signature ad-hoc
 n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
 
