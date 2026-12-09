@@ -17,9 +17,8 @@ import SwiftUI
 /// l'écran Réglages, et ses deux rôles d'alerte dans la languette (pointillé
 /// quand rien n'est mesuré) et le panneau (la phrase qui le dit).
 ///
-/// Trois chemins mènent à la fenêtre : un clic ou un balayage vers la gauche
-/// sur le panneau du bord, et relancer l'app (Finder, Spotlight) — le filet,
-/// si le bord devenait inaccessible.
+/// Relancer l'app (Spotlight, Finder) sort le panneau du bord ; un clic sur
+/// le panneau ouvre la fenêtre.
 @main
 enum PulseonApp {
     /// AppKit pur, sans `App` SwiftUI : une `App` exige une scène, et la seule
@@ -96,18 +95,20 @@ private extension NSMenu {
 final class AgentDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Agent.shared.installEdge()
-        // Lancé à la main, l'app ouvre sa fenêtre : sans barre de menu, rien
-        // d'autre ne dirait qu'elle a démarré. Lancée par le `LaunchAgent` à
-        // l'ouverture de session, elle n'a reçu aucun Apple Event et reste au
-        // bord, sans rien ouvrir.
+        // Lancée à la main, l'app sort son panneau du bord, pas sa fenêtre
+        // (choix d'Arthur, 2026-12-09) : c'est ce qui dit qu'elle tourne, et
+        // la fenêtre n'est qu'à un clic. Lancée par le `LaunchAgent` à
+        // l'ouverture de session, elle n'a reçu aucun Apple Event et ne sort
+        // rien.
         if NSAppleEventManager.shared().currentAppleEvent?.eventID == AEEventID(kAEOpenApplication) {
-            Agent.shared.showDashboard()
+            Agent.shared.revealEdge()
         }
     }
 
-    /// Un double-clic sur l'app qui tourne déjà : la fenêtre.
+    /// Relancer l'app qui tourne déjà (Spotlight, Finder) : le panneau du
+    /// bord — ou la fenêtre ramenée devant, si elle est ouverte.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        Agent.shared.showDashboard()
+        Agent.shared.revealEdge()
         return false
     }
 }
@@ -131,6 +132,15 @@ final class Agent {
         reveal.onSwipeOpen = { Agent.shared.showDashboard() }
         reveal.start()
         edge = reveal
+    }
+
+    /// Le panneau du bord, sauf si la fenêtre est déjà ouverte : alors elle.
+    func revealEdge() {
+        if let dashboard, dashboard.isVisible {
+            showDashboard()
+        } else {
+            edge?.reveal()
+        }
     }
 
     /// Ouvre la fenêtre sur la journée, ou la ramène devant si elle l'est déjà.
