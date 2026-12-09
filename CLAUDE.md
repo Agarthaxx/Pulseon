@@ -232,8 +232,10 @@ app du moment, pouls, trois apps) après 0,15 s de survol. Une seule forme qui
 change de taille, jamais deux vues qui se remplacent — **pas d'`if` dans la
 forme** : un `if` fond deux vues l'une dans l'autre, et la languette allumée
 s'effaçait sur place en un flash blanc-bleu (2026-12-09). Fond et pointillé
-sont des calques dont seule l'opacité change. Pas de moniteur global de
-la souris : la fenêtre fait 12 × 160 points au repos et ne grandit qu'à
+sont des calques dont seule l'opacité change. **La fermeture a sa propre
+courbe**, sans rebond (un rebond sur 4 points faisait trembler la
+languette), et le contenu est rogné par la carte qui rétrécit au lieu d'en
+déborder. Pas de moniteur global de la souris : la fenêtre fait 12 × 160 points au repos et ne grandit qu'à
 l'ouverture, **avec 44 points de marge pour la lueur** — à la taille exacte de
 la carte, le flou était coupé net et dessinait un carré bleu.
 
