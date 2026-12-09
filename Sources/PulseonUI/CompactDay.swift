@@ -27,11 +27,15 @@ public struct CompactHeader: View {
     private let palette: PulseonPalette
     private let onPrevious: () -> Void
     private let onNext: () -> Void
+    /// Le logo ramène à l'accueil : le jour d'aujourd'hui. Nil hors de la
+    /// fenêtre (la preview), où il reste une image.
+    private let onHome: (() -> Void)?
 
     public init(
         screen: Binding<PulseonScreen>, title: String?, canGoForward: Bool, palette: PulseonPalette,
-        onPrevious: @escaping () -> Void, onNext: @escaping () -> Void
+        onPrevious: @escaping () -> Void, onNext: @escaping () -> Void, onHome: (() -> Void)? = nil
     ) {
+        self.onHome = onHome
         self._screen = screen
         self.title = title
         self.canGoForward = canGoForward
@@ -40,14 +44,27 @@ public struct CompactHeader: View {
         self.onNext = onNext
     }
 
+    private var brand: some View {
+        HStack(spacing: 12) {
+            PulseonMark().frame(width: 22, height: 22)
+            Text("PULSEON")
+                .font(.system(size: 13, weight: .semibold).width(.expanded))
+                .tracking(5)
+                .foregroundStyle(palette.ink)
+        }
+        .contentShape(Rectangle())
+    }
+
     public var body: some View {
         ZStack {
             HStack(spacing: 12) {
-                PulseonMark().frame(width: 22, height: 22)
-                Text("PULSEON")
-                    .font(.system(size: 13, weight: .semibold).width(.expanded))
-                    .tracking(5)
-                    .foregroundStyle(palette.ink)
+                if let onHome {
+                    Button(action: onHome) { brand }
+                        .buttonStyle(.plain)
+                        .help("Revenir à aujourd'hui")
+                } else {
+                    brand
+                }
                 Spacer()
                 if let title {
                 HStack(spacing: 6) {
