@@ -51,6 +51,7 @@ public struct EdgeDock<Content: View>: View {
         let open = state.isOpen
         let size = open ? EdgePanelMetrics.card : EdgePanelMetrics.tab
         let radius: CGFloat = open ? 22 : 2
+        let dashed = !open && !state.isArmed && state.needsAttention
 
         ZStack(alignment: .trailing) {
             // La lueur est portée par une forme à part, *derrière* : posée sur
@@ -62,19 +63,28 @@ public struct EdgeDock<Content: View>: View {
                 .opacity(max(palette.glow, 0.3))
                 .frame(width: size.width, height: size.height)
 
-            Group {
-                if open {
+            // **Une seule forme, jamais un `if`** : un `if` remplace une vue
+            // par une autre, et SwiftUI les fond l'une dans l'autre — la
+            // languette allumée s'effaçait sur place pendant que le fond
+            // apparaissait déjà grand, un flash blanc-bleu à chaque ouverture
+            // (2026-12-09). Ici la forme grandit et change de teinte d'un seul
+            // mouvement ; le fond et le pointillé ne sont que des calques
+            // posés dessus, dont seule l'opacité change.
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(open ? palette.ground
+                      : state.isArmed ? palette.accentSoft
+                      : dashed ? Color.clear : palette.ink.opacity(0.55))
+                .overlay {
                     PulseonGround(RoundedRectangle(cornerRadius: radius, style: .continuous), palette: palette)
-                } else if state.needsAttention && !state.isArmed {
+                        .opacity(open ? 1 : 0)
+                }
+                .overlay {
                     // Le même trait, découpé : un contour pointillé sur une
                     // forme de quelques points de large se lisait en double.
                     VerticalLine()
                         .stroke(palette.ink.opacity(0.55), style: StrokeStyle(lineWidth: size.width, dash: [7, 5]))
-                } else {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(state.isArmed ? palette.accentSoft : palette.ink.opacity(0.55))
+                        .opacity(dashed ? 1 : 0)
                 }
-            }
                 .overlay {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(
