@@ -35,12 +35,6 @@ public final class CollectionEngine {
     /// défiler le temps en haut de l'écran.
     public private(set) var today: DayDigest?
 
-    /// Ce que la barre de menu affiche à côté de l'icône, tenu à jour par le
-    /// tick. Propriété *stockée* et non calculée : elle n'est réassignée que
-    /// quand le texte change réellement, ce qui évite de redessiner la barre
-    /// une fois par seconde quand le compteur est gelé.
-    public private(set) var menuBarTitle = "—"
-
     /// Ce qui alimente la fenêtre du dashboard. Détenu par le moteur pour que
     /// la journée affichée survive à la fermeture de la fenêtre.
     public let browser: DayBrowser
@@ -165,9 +159,19 @@ public final class CollectionEngine {
         recompute()
     }
 
-    public var menuBarSymbol: String {
-        if failure != nil || readFailure != nil { return "exclamationmark.triangle" }
-        return isCollecting ? "waveform" : "waveform.slash"
+    /// L'état que montre l'écran des réglages, et que la languette signale.
+    public var settings: SettingsSnapshot {
+        let launch: SettingsSnapshot.LaunchAtLogin = switch launchAtLogin {
+        case .enabled: .enabled
+        case .disabled: .disabled
+        case .unavailable: .unavailable
+        }
+        return SettingsSnapshot(
+            isCollecting: isCollecting, collectionFailure: failure, readFailure: readFailure,
+            tvUnreachable: tvIsUnreachable, launchAtLogin: launch, lastExport: lastExport,
+            storePath: (StoreLocation.storeURL.path as NSString).abbreviatingWithTildeInPath,
+            build: BuildStamp.current
+        )
     }
 
     public func start() {
@@ -281,9 +285,8 @@ public final class CollectionEngine {
     /// l'activité constatée. Voir `ActivityMonitor.observedActivityEnd`.
     private func recompute() {
         guard let dayStart = cachedDayStart else {
+            // Rien plutôt qu'un zéro qui mentirait : le panneau affiche un tiret.
             today = nil
-            // Un tiret quand on ne sait pas, plutôt qu'un zéro qui mentirait.
-            menuBarTitle = "—"
             return
         }
 
@@ -297,11 +300,5 @@ public final class CollectionEngine {
         // Réassigner à l'identique réveillerait les vues pour rien : quand le
         // compteur est gelé, ce tick ne doit rien coûter à l'écran.
         if today?.coveredTotal != digest.coveredTotal { today = digest }
-
-        // Format vivant (`3h07:12`) : la barre de menu est un espace partagé,
-        // mais l'unité `h`/`m`/`s` est ce qui empêche de lire le total comme
-        // l'heure qu'il est, juste à côté.
-        let title = DurationFormat.live(digest.coveredTotal)
-        if menuBarTitle != title { menuBarTitle = title }
     }
 }

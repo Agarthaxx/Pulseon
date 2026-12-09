@@ -25,6 +25,10 @@ public final class EdgeDockState {
     public var isOpen = false
     /// Le curseur est sur la languette : elle s'allume avant de s'ouvrir.
     public var isArmed = false
+    /// Quelque chose n'est pas mesuré (collecte suspendue ou en panne). Depuis
+    /// que la barre de menu est partie, la languette est le seul signe
+    /// toujours visible : elle passe en pointillé, la forme de l'inconnu.
+    public var needsAttention = false
     public init() {}
 }
 
@@ -61,6 +65,11 @@ public struct EdgeDock<Content: View>: View {
             Group {
                 if open {
                     PulseonGround(RoundedRectangle(cornerRadius: radius, style: .continuous), palette: palette)
+                } else if state.needsAttention && !state.isArmed {
+                    // Le même trait, découpé : un contour pointillé sur une
+                    // forme de quelques points de large se lisait en double.
+                    VerticalLine()
+                        .stroke(palette.ink.opacity(0.55), style: StrokeStyle(lineWidth: size.width, dash: [7, 5]))
                 } else {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .fill(state.isArmed ? palette.accentSoft : palette.ink.opacity(0.55))
@@ -104,12 +113,16 @@ public struct EdgeDock<Content: View>: View {
 public struct EdgePanel: View {
     private let day: DayPresentation
     private let palette: PulseonPalette
+    /// Ce qui ne va pas, dit en toutes lettres : la languette en pointillé
+    /// annonce un problème, le panneau le nomme.
+    private let notice: String?
     @Environment(\.pulseonMotion) private var motion
     @State private var shown = false
 
-    public init(day: DayPresentation, palette: PulseonPalette) {
+    public init(day: DayPresentation, palette: PulseonPalette, notice: String? = nil) {
         self.day = day
         self.palette = palette
+        self.notice = notice
     }
 
     private static let recent: TimeInterval = 60
@@ -131,6 +144,13 @@ public struct EdgePanel: View {
             Rectangle().fill(palette.hairline).frame(height: 1).padding(.top, 14)
                 .scaleEffect(x: live ? 1 : 0, anchor: .trailing)
                 .animation(.easeOut(duration: 0.4).delay(0.05), value: live)
+
+            if let notice {
+                Text(notice).font(.system(size: 12, weight: .medium)).foregroundStyle(palette.ink)
+                    .lineLimit(2)
+                    .padding(.top, 10)
+                    .rise(live, rank: 0)
+            }
 
             AnimatedReadout(
                 total: live && day.digest.hasMeasuredSource ? day.digest.coveredTotal : 0,
@@ -248,5 +268,15 @@ private extension View {
         opacity(shown ? 1 : 0)
             .offset(x: shown ? 0 : 14)
             .animation(.spring(response: 0.38, dampingFraction: 0.85).delay(0.06 + Double(rank) * 0.04), value: shown)
+    }
+}
+
+/// Un trait vertical au milieu du cadre : la languette, quand on la découpe.
+private struct VerticalLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        }
     }
 }

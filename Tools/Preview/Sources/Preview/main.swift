@@ -595,9 +595,15 @@ for (name, presented) in [("dense", denseDay), ("vide", emptyCompactDay), ("pass
 
 for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
     let palette = PulseonTheme.palette(for: scheme)
-    for (state, open) in [("repos", false), ("ouvert", true)] {
+    // « alerte » : la collecte suspendue. La languette au repos passe en
+    // pointillé, le panneau ouvert le dit en toutes lettres.
+    for (state, open, alert) in [
+        ("repos", false, false), ("ouvert", true, false),
+        ("alerte-repos", false, true), ("alerte-ouvert", true, true),
+    ] {
         let dock = EdgeDockState()
         dock.isOpen = open
+        dock.needsAttention = alert
         shoot(
             // **À la taille de la vraie fenêtre, rognée comme elle** : rendue
             // dans un cadre plus grand, la lueur coupée par la fenêtre ne se
@@ -605,7 +611,7 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
             ZStack(alignment: .trailing) {
                 Color(white: scheme == .dark ? 0.3 : 0.75)
                 EdgeDock(state: dock, palette: palette) {
-                    EdgePanel(day: editorialDay, palette: palette)
+                    EdgePanel(day: editorialDay, palette: palette, notice: alert ? "Collecte suspendue" : nil)
                 }
                 .frame(
                     width: (open ? EdgePanelMetrics.openWindow : EdgePanelMetrics.restingWindow).width,
@@ -617,6 +623,39 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
             .environment(\.colorScheme, scheme)
             .environment(\.appIcons, demoIcons),
             size: CGSize(width: 420, height: 520), named: "pulseon-bord-\(state)-\(name)"
+        )
+    }
+}
+
+
+// MARK: - Les réglages
+
+/// Tout ce que portait le menu de la barre, retirée le 2026-12-09. Deux états :
+/// tout va bien, et la collecte suspendue avec la télé injoignable.
+for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+    let palette = PulseonTheme.palette(for: scheme)
+    for (state, snapshot) in [
+        ("normal", SettingsSnapshot(
+            isCollecting: true, tvUnreachable: false, launchAtLogin: .enabled,
+            lastExport: "28 564 sessions exportées", storePath: "~/Library/Application Support/Pulseon/Pulseon.store",
+            build: "Compilée le 9 déc. à 21:40 · e0bd3a1")),
+        ("suspendu", SettingsSnapshot(
+            isCollecting: false, tvUnreachable: true, launchAtLogin: .disabled,
+            storePath: "~/Library/Application Support/Pulseon/Pulseon.store",
+            build: "Compilée le 9 déc. à 21:40 · e0bd3a1")),
+    ] {
+        shoot(
+            VStack(spacing: 0) {
+                CompactHeader(
+                    screen: .constant(.settings), title: nil, canGoForward: false, palette: palette,
+                    onPrevious: {}, onNext: {}
+                )
+                CompactSettings(snapshot: snapshot, actions: .inert, palette: palette)
+            }
+            .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+            .background(palette.groundGradient)
+            .environment(\.colorScheme, scheme),
+            size: CompactWindow.size, named: "pulseon-reglages-\(state)-\(name)"
         )
     }
 }
