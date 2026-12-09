@@ -196,7 +196,10 @@ l'historique git de ce fichier (commit de la PR #61), le code est parti.
 
 **Fenêtre fixe de 1280 × 720, sans barre de titre**, identité **noire et
 blanche à une seule couleur** (bleu électrique), qui suit le thème du Mac
-(2026-12-08). Règles visuelles dans la skill `pulseon-design`.
+(2026-12-08). **En clair, le fond est du verre** voilé de blanc à 30 %
+(`PulseonGround`, 2026-12-09) : la fenêtre est transparente et le verre la
+peint. En sombre, le noir reste opaque. Règles visuelles dans la skill
+`pulseon-design`.
 
 - **Jour** (`CompactDay`) : l'anneau de la journée par appareil, quatre faits
   (premier écran, dernier écran ou « jusqu'ici », plus longue traite,
@@ -295,7 +298,9 @@ swift build && swift test
 
 **Regarder avant de livrer** : `./Scripts/preview.sh` rend les vues en PNG
 hors écran (skill `pulseon-preview`). `ImageRenderer` ne dessine ni le verre
-(`\.pulseonGlass = false`) ni l'intérieur d'un `ScrollView`. Ses PNG sont
+(`\.pulseonGlass = false`) ni l'intérieur d'un `ScrollView`. Pour voir le
+verre : `--verre` ouvre une vraie fenêtre devant le fond d'écran et ne capture
+que sa zone, jamais l'écran entier. Ses PNG sont
 redessinés en sRGB : laissés avec leur profil HDR (BT.2100 PQ), ils sortaient
 ternes partout, README compris. **Une preview
 doit traverser le code testé et ressembler à la vraie base** : une démo à longs
@@ -331,7 +336,8 @@ n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
   à côte sur les mêmes données, une seule variable à la fois. Les perdantes
   sont supprimées le jour du choix.
 - **Ne pas reproposer** ce qu'Arthur a écarté : la PlayStation, les graphiques
-  en colonnes, les objectifs quotidiens, la direction « verre », le rail unique
+  en colonnes, les objectifs quotidiens, la direction « verre » en sombre et le
+  verre presque transparent en clair, le rail unique
   de la chronologie, la découverte réseau de la télé, l'app iOS.
 
 ## Références

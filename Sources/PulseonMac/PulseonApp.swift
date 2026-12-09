@@ -234,7 +234,7 @@ private struct DashboardWindow: View {
             }
             .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
             .clipped()
-            .background(palette.groundGradient)
+            .background(PulseonGround(Rectangle(), palette: palette))
             .ignoresSafeArea()
             .background(keyboard)
             // Les icônes descendent par l'environnement : les lignes qui les
@@ -252,8 +252,9 @@ private struct DashboardWindow: View {
             .onKeyPress(.rightArrow) { goForward(); return .handled }
 
             if launching {
-                // Au-dessus de tout, opaque : il couvre la lecture du disque,
-                // donc l'instant où le dashboard n'a encore rien à montrer.
+                // Au-dessus de tout : il couvre la lecture du disque, donc
+                // l'instant où le dashboard n'a encore rien à montrer. En clair,
+                // son verre floute le dashboard qui se prépare dessous.
                 LaunchSplash(palette: palette, scheme: scheme)
                     .transition(.opacity)
             }
@@ -266,6 +267,10 @@ private struct DashboardWindow: View {
         // ça, la fenêtre mesurait 720 + 28 points, une bande vide en haut.
         // L'en-tête est dessiné pour accueillir les feux de la fenêtre.
         .ignoresSafeArea()
+        // La fenêtre elle-même est transparente : c'est `PulseonGround` qui
+        // peint, du verre en clair. Sans ça, le fond opaque de la fenêtre
+        // passait derrière le verre et il n'y avait plus rien à voir à travers.
+        .modifier(TransparentWindow())
         // **Le mouvement n'est allumé qu'ici.** Partout ailleurs — previews,
         // rendus hors écran — les vues se dessinent complètes. Voir
         // `PulseonMotion`.
@@ -458,5 +463,16 @@ private struct MenuContent: View {
 
     private func format(_ seconds: TimeInterval) -> String {
         DurationFormat.long(seconds)
+    }
+}
+
+/// Retire le fond que macOS peint sous le contenu d'une fenêtre.
+private struct TransparentWindow: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15, *) {
+            content.containerBackground(.clear, for: .window)
+        } else {
+            content
+        }
     }
 }

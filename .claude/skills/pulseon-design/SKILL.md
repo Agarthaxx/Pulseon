@@ -27,6 +27,16 @@ dans une fenêtre fixe « taille client League of Legends » plutôt qu'une page
   occupait l'instant (`DayDigest.dominantMoment`) dans une bulle de verre, une
   app allume ses moments sur le pouls (`spans(of:)`).
 
+**En clair, du verre** (2026-12-09, choisi sur planche). Arthur trouvait le
+blanc opaque trop contrasté (« du blanc liquid glass léger »). Quatre fonds
+rendus en vraies fenêtres sur son fond d'écran : l'opaque, le givré du système
+(presque opaque en clair, sans effet), le **verre voilé de blanc à 30 %**
+(retenu), et un verre presque transparent, écarté parce que les catégories, le
+titre du pouls et les heures de l'axe devenaient illisibles devant un ciel
+sombre. Tout passe par `PulseonGround` (fenêtre, écran de lancement, panneau
+du bord) — **ne jamais peindre un fond de surface autrement**. L'encre, l'anneau
+et le sombre n'ont pas bougé : une variable à la fois.
+
 Les règles ci-dessous restent vraies, sauf ce qui parle de l'or.
 
 ## L'ancienne direction : éditoriale, du 2026-08-24 au 2026-12-08
@@ -81,7 +91,10 @@ pas.
 **Deux directions écartées le même jour, à ne pas reproposer** : la **pleine**
 (cartes, filet, ombre — jugée « trop simple »), et le **verre** (translucide,
 champs de couleur, reflet — séduisant mais daté, « une mode datée se voit plus
-vite qu'une composition sobre »). Le type `PulseonSkin` qui permettait de les
+vite qu'une composition sobre »). *Arthur a lui-même rouvert le verre le
+2026-12-09, pour le seul fond du thème clair : voir plus haut. Le verre comme
+direction entière — champs de couleur, reflets, sombre translucide — reste
+écarté.* Le type `PulseonSkin` qui permettait de les
 comparer a été supprimé : une option qui survit à la décision qu'elle servait
 devient une dette.
 

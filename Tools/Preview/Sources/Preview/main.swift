@@ -720,3 +720,101 @@ MainActor.assumeIsolated {
         )
     }
 }
+
+// MARK: - Le verre, capturé à l'écran
+
+/// Le verre ne se rend pas par `ImageRenderer` : il est composé par le serveur
+/// de fenêtres, d'après ce qui se trouve **derrière** la fenêtre. Ce mode ouvre
+/// donc une vraie fenêtre transparente, en clair, avec le vrai fond
+/// (`PulseonGround`), devant un fond fait du fond d'écran d'Arthur, et capture
+/// **cette zone seulement** — jamais l'écran entier, qui montrerait le reste du
+/// bureau.
+///
+/// C'est ainsi que le verre a été choisi, sur planche, le 2026-12-09.
+///
+///   swift run --package-path Tools/Preview Preview <dossier> --verre
+if CommandLine.arguments.contains("--verre") {
+    MainActor.assumeIsolated { GlassShot.run() }
+}
+
+@MainActor
+enum GlassShot {
+    static var windows: [NSWindow] = []
+
+    static func run() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+
+        let screen = NSScreen.main!.frame
+        let size = CompactWindow.size
+        let margin: CGFloat = 48
+        let origin = CGPoint(x: (screen.width - size.width) / 2, y: (screen.height - size.height) / 2)
+        let zone = CGRect(
+            x: origin.x - margin, y: origin.y - margin,
+            width: size.width + 2 * margin, height: size.height + 2 * margin)
+
+        // Le fond d'écran d'Arthur, rempli et non ajusté : une bande grise sur
+        // les côtés ferait croire que le verre est sombre.
+        let backdrop = NSWindow(contentRect: zone, styleMask: [.borderless], backing: .buffered, defer: false)
+        backdrop.level = .floating
+        let wallpaper = NSView(frame: CGRect(origin: .zero, size: zone.size))
+        wallpaper.wantsLayer = true
+        if let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) {
+            wallpaper.layer?.contents = NSImage(contentsOf: url)
+        }
+        wallpaper.layer?.contentsGravity = .resizeAspectFill
+        backdrop.contentView = wallpaper
+        backdrop.orderFrontRegardless()
+
+        let window = NSWindow(
+            contentRect: CGRect(origin: origin, size: size),
+            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.level = .floating
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: content)
+        window.orderFrontRegardless()
+        windows = [backdrop, window]
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            capture(zone, screenHeight: screen.height, named: "pulseon-verre-clair")
+            exit(0)
+        }
+        app.run()
+    }
+
+    static var content: some View {
+        let palette = PulseonTheme.palette(for: .light)
+        return VStack(spacing: 0) {
+            CompactHeader(
+                screen: .constant(.day), title: "Mar 08 déc", canGoForward: false, palette: palette,
+                onPrevious: {}, onNext: {}
+            )
+            CompactDay(day: editorialDay, palette: palette)
+        }
+        .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+        .ignoresSafeArea()
+        .background(PulseonGround(Rectangle(), palette: palette))
+        .environment(\.colorScheme, .light)
+        .environment(\.appIcons, demoIcons)
+        // Le chiffre qui monte s'arrêterait n'importe où, et le pointeur
+        // d'Arthur allumerait un survol : on regarde un fond, pas un instant.
+        .environment(\.pulseonMotion, false)
+        .allowsHitTesting(false)
+    }
+
+    /// Capture la zone, en points depuis le coin haut gauche de l'écran.
+    static func capture(_ zone: CGRect, screenHeight: CGFloat, named name: String) {
+        let top = screenHeight - zone.maxY
+        let rect = "\(Int(zone.minX)),\(Int(top)),\(Int(zone.width)),\(Int(zone.height))"
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = ["-x", "-R", rect, "\(outputDirectory)/\(name).png"]
+        try? task.run()
+        task.waitUntilExit()
+        print("\(outputDirectory)/\(name).png")
+    }
+}
