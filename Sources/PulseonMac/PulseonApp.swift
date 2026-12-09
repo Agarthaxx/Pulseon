@@ -1,3 +1,4 @@
+import AppKit
 import PulseonCore
 import PulseonMacKit
 import PulseonUI
@@ -20,19 +21,21 @@ import SwiftUI
 /// sur le panneau du bord, et relancer l'app (Finder, Spotlight) — le filet,
 /// si le bord devenait inaccessible.
 @main
-struct PulseonApp: App {
-    @NSApplicationDelegateAdaptor(AgentDelegate.self) private var delegate
-
-    init() {
+enum PulseonApp {
+    /// AppKit pur, sans `App` SwiftUI : une `App` exige une scène, et la seule
+    /// qui ne s'ouvre pas d'elle-même — `Settings` — laissait quand même une
+    /// fenêtre « Pulseon Settings » vide dans la liste, visible à côté de la
+    /// vraie (2026-12-09). Sans scène, plus de fenêtre fantôme.
+    @MainActor
+    static func main() {
         // Un seul Pulseon écrit dans la base. Deux se sont partagé la même le
         // 2026-08-18 — le `LaunchAgent` et un élément d'ouverture ajouté à la
         // main — et la journée affichait 51 h au lieu de 2 h. Voir
         // `InstanceLock` pour le détail du dégât.
         //
         // Le second part sans rien dire : celui qui tient déjà le verrou mesure
-        // très bien. Un double-clic sur l'app qui tourne n'arrive pas ici :
-        // macOS réveille l'instance en place, qui ouvre sa fenêtre.
-        // `exit` et pas `NSApp.terminate` — AppKit n'a pas fini de démarrer.
+        // très bien. Relancer l'app qui tourne n'arrive pas ici : macOS
+        // réveille l'instance en place.
         guard collectionLock.acquire() else {
             FileHandle.standardError.write(
                 Data("Pulseon tourne déjà : cette instance s'arrête.\n".utf8)
@@ -40,25 +43,55 @@ struct PulseonApp: App {
             exit(0)
         }
 
+        let app = NSApplication.shared
+        let delegate = AgentDelegate()
+        app.delegate = delegate
+        app.mainMenu = AgentMenu.make()
+
         // L'agent devient une vraie app tant qu'une fenêtre est ouverte : icône
-        // Dock, menus, ⌘W, ⌘Tab, plein écran. Puis il redevient invisible, pour
-        // que ⌘Q ne soit jamais à portée de main — la collecte ne doit pas
-        // pouvoir s'arrêter en fermant une fenêtre.
+        // Dock, menus, ⌘W, ⌘Tab. Puis il redevient invisible.
         DockPresence.shared.start()
 
         Agent.shared.engine = CollectionEngine()
-    }
-
-    /// SwiftUI exige une scène ; celle-ci ne s'ouvre jamais, et son entrée de
-    /// menu ⌘, est retirée — les réglages sont un écran de la fenêtre.
-    var body: some Scene {
-        Settings { EmptyView() }
-            .commands { CommandGroup(replacing: .appSettings) {} }
+        withExtendedLifetime(delegate) { app.run() }
     }
 }
 
-/// Ce que SwiftUI ne donne pas à un agent sans scène : savoir qu'on l'a
-/// relancé.
+/// La barre de menus, quand la fenêtre est ouverte. Faite à la main, donc
+/// réduite à ce qui sert : **pas de « Quitter » ⌘Q**, un réflexe qui
+/// arrêterait la collecte en croyant fermer une fenêtre. Quitter se fait
+/// depuis les Réglages, exprès.
+@MainActor
+enum AgentMenu {
+    static func make() -> NSMenu {
+        let main = NSMenu()
+
+        let appMenu = NSMenu(title: "Pulseon")
+        appMenu.addItem(withTitle: "Masquer Pulseon", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let others = appMenu.addItem(
+            withTitle: "Masquer les autres", action: #selector(NSApplication.hideOtherApplications(_:)),
+            keyEquivalent: "h")
+        others.keyEquivalentModifierMask = [.command, .option]
+        main.addItem(submenu: appMenu)
+
+        let windowMenu = NSMenu(title: "Fenêtre")
+        windowMenu.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "Placer dans le Dock", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        main.addItem(submenu: windowMenu)
+        NSApplication.shared.windowsMenu = windowMenu
+        return main
+    }
+}
+
+private extension NSMenu {
+    func addItem(submenu: NSMenu) {
+        let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
+        item.submenu = submenu
+        addItem(item)
+    }
+}
+
+/// Le démarrage et la relance de l'app.
 @MainActor
 final class AgentDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
