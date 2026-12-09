@@ -8,7 +8,7 @@ import SwiftUI
 /// écran par `ImageRenderer` — c'est ce qui fabrique l'`.icns`.
 ///
 /// Elle vit dans `PulseonUI` et non dans l'app macOS : c'est du SwiftUI pur,
-/// sans AppKit, donc l'app iOS la réutilisera telle quelle.
+/// sans AppKit, que la preview rend hors écran comme `make-icon.sh`.
 ///
 /// Toutes les mesures sont des **fractions du côté**, jamais des points : la
 /// même vue sert au 1024 de l'icône et au 24 d'un en-tête.

@@ -107,8 +107,8 @@ fois pendant 1h15 »*.
 
 Autant le dire clairement : **le code est écrit par Claude. La direction, les arbitrages et
 la revue sont de moi.** Je fonctionne avec lui comme un tech lead avec son dev — il livre, il
-me signale ce qui est discutable, et il ne merge jamais à ma place. 205 commits, 62 pull
-requests que j'ai relues et mergées, une branche par feature.
+me signale ce qui est discutable, et il ne merge jamais à ma place. Plus de 200 commits,
+plus de 60 pull requests que j'ai relues et mergées, une branche par feature.
 
 Ce que ça veut dire concrètement, c'est que mon travail est ailleurs que dans la syntaxe :
 
@@ -277,10 +277,10 @@ swift build && swift test          # 209 tests, 20 suites, tous verts
 
 | | |
 |---|---|
-| Code | 7 932 lignes de Swift, 4 paquets |
+| Code | 7 926 lignes de Swift, 4 paquets |
 | Tests | 3 500 lignes, **209 tests**, 20 suites |
-| Historique | 205 commits, 62 PR relues et mergées, depuis le 14 août |
-| Données réelles | 28 391 sessions mesurées sur ma machine |
+| Historique | plus de 200 commits et 60 PR relues et mergées, depuis le 14 août |
+| Données réelles | plus de 28 500 sessions mesurées sur ma machine |
 
 ---
 

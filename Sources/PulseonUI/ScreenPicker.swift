@@ -2,9 +2,8 @@ import SwiftUI
 
 /// Les écrans du dashboard.
 ///
-/// Vit ici et non côté macOS parce que c'est la même barre que l'app iOS
-/// portera — sous une autre forme (un `TabView` y est la convention), mais sur
-/// la même liste d'écrans.
+/// Vit ici, avec les vues qui le dessinent : c'est une liste d'écrans, pas
+/// une affaire de fenêtre.
 public enum PulseonScreen: String, CaseIterable, Identifiable, Sendable {
     case day
     case week

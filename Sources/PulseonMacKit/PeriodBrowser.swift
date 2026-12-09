@@ -5,8 +5,7 @@ import PulseonUI
 /// Choisit la semaine affichée et va la chercher.
 ///
 /// Pendant exact de `DayBrowser` un cran plus haut, et pour les mêmes raisons :
-/// la navigation a des règles qui se testent, et c'est cette classe qu'on
-/// remplacera pour l'app iOS — pas le dessin.
+/// la navigation a des règles qui se testent, et le dessin n'en porte aucune.
 ///
 /// **La semaine est celle du calendrier**, pas « les sept derniers jours ».
 /// Naviguer de semaine en semaine suppose des bornes stables : sur une fenêtre

@@ -636,7 +636,7 @@ private struct GlassSurface: ViewModifier {
             content
                 .background(shape.fill(PulseonTheme.palette(for: scheme).surface.opacity(0.92)))
                 .overlay(shape.strokeBorder(PulseonTheme.palette(for: scheme).hairline))
-        } else if #available(macOS 26, iOS 26, *) {
+        } else if #available(macOS 26, *) {
             content.glassEffect(.regular, in: shape)
         } else {
             content
