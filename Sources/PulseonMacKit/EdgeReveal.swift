@@ -24,6 +24,9 @@ public final class EdgeReveal {
     static let linger: TimeInterval = 0.25
     /// La durée du ressort de fermeture, avant de rendre la place.
     static let settle: TimeInterval = 0.45
+    /// Ouvert sans survol (l'app relancée), le panneau attend le curseur ce
+    /// temps-là, puis se range. Assez pour le lire, et pour y aller.
+    static let unattended: TimeInterval = 5
 
     public let state = EdgeDockState()
     /// Appelé quand un balayage vers la gauche demande la fenêtre. Voir
@@ -74,6 +77,18 @@ public final class EdgeReveal {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self.map { $0.place(open: $0.state.isOpen) } }
+        }
+    }
+
+    /// Ouvre le panneau sans survol : l'app relancée depuis Spotlight ou le
+    /// Finder. Il se range seul si le curseur n'y vient pas ; s'il y vient, il
+    /// se comporte comme ouvert au survol et se referme quand on en sort.
+    public func reveal() {
+        pending?.cancel()
+        open()
+        schedule(after: Self.unattended) { [weak self] in
+            guard let self, let window = self.window else { return }
+            if !window.frame.contains(NSEvent.mouseLocation) { self.close() }
         }
     }
 
