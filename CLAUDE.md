@@ -236,9 +236,12 @@ la carte, le flou était coupé net et dessinait un carré bleu.
 Tout ce qu'elle portait est dans l'écran **Réglages** (⌘4 ou ⌘,) ; ses alertes
 sont passées au bord : la languette devient **pointillée** quand rien n'est
 mesuré (collecte suspendue ou en panne — pas la télé injoignable, le Mac
-quitte la maison), et le panneau le dit en toutes lettres. Chemins vers
-la fenêtre : un clic sur le panneau, et un **balayage à deux doigts vers la
-gauche** (`SwipeToOpen`, 60 points, l'élan ignoré). **Relancer l'app**
+quitte la maison), et le panneau le dit en toutes lettres. **S'attarder
+0,15 s à gauche du panneau** (dans la marge de sa lueur) élargit la carte vers
+la gauche et montre **l'aperçu de la fenêtre** (`DashboardPreview`, la vraie
+vue réduite à 45 %) ; un clic sur l'aperçu ou le panneau ouvre la fenêtre. La
+traverser en sortant ne déclenche rien. Le balayage à deux doigts a été
+essayé et retiré le même jour : Arthur ne veut pas de geste. **Relancer l'app**
 (Spotlight, Finder) sort le panneau du bord, pas la fenêtre (2026-12-09) — le
 filet si le bord devenait inaccessible ; il se range seul après 5 s si le
 curseur n'y vient pas. Lancée par le `LaunchAgent`, l'app ne reçoit aucun

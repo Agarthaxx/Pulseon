@@ -628,6 +628,33 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
 }
 
 
+// MARK: - L'aperçu de la fenêtre, à gauche du panneau
+
+for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+    let palette = PulseonTheme.palette(for: scheme)
+    let dock = EdgeDockState()
+    dock.isOpen = true
+    dock.isPreviewing = true
+    let window = EdgePanelMetrics.previewWindow
+    shoot(
+        ZStack(alignment: .trailing) {
+            Color(white: scheme == .dark ? 0.3 : 0.75)
+            EdgeDock(state: dock, palette: palette) {
+                EdgePanel(day: editorialDay, palette: palette)
+            } preview: {
+                DashboardPreview(day: editorialDay, title: "Mercredi 9 décembre", palette: palette)
+            }
+            .frame(width: window.width, height: window.height)
+            .clipped()
+        }
+        .frame(width: window.width + 60, height: window.height + 40)
+        .environment(\.colorScheme, scheme)
+        .environment(\.appIcons, demoIcons),
+        size: CGSize(width: window.width + 60, height: window.height + 40), named: "pulseon-bord-apercu-\(name)"
+    )
+}
+
+
 // MARK: - Les réglages
 
 /// Tout ce que portait le menu de la barre, retirée le 2026-12-09. Deux états :

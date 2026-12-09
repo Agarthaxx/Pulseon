@@ -129,7 +129,6 @@ final class Agent {
         let reveal = EdgeReveal { state in
             EdgeRoot(state: state, engine: engine) { Agent.shared.showDashboard() }
         }
-        reveal.onSwipeOpen = { Agent.shared.showDashboard() }
         reveal.start()
         edge = reveal
     }
@@ -206,6 +205,14 @@ private struct EdgeRoot: View {
                     .environment(\.pulseonMotion, true)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onOpen)
+            }
+        } preview: {
+            if let day = engine.todayPresentation() {
+                DashboardPreview(
+                    day: day, title: DashboardWindow.headerDate.string(from: Date()), palette: palette)
+                    .environment(\.appIcons, engine.browser.appIcons)
+                    // L'aperçu ne réagit à rien, sauf au clic, qui ouvre.
+                    .overlay { Color.clear.contentShape(Rectangle()).onTapGesture(perform: onOpen) }
             }
         }
         .onChange(of: settings.needsAttention, initial: true) { _, attention in
@@ -386,7 +393,7 @@ private struct DashboardWindow: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private static let headerDate: DateFormatter = {
+    static let headerDate: DateFormatter = {
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate("EEE dd MMM")
         return formatter

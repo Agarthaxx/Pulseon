@@ -28,14 +28,16 @@ public final class EdgeReveal {
     /// temps-là, puis se range. Assez pour le lire, et pour y aller.
     static let unattended: TimeInterval = 5
 
+    /// S'attarder à gauche du panneau ouvert le temps de ce délai montre
+    /// l'aperçu de la fenêtre. Le même que pour ouvrir : on sort du panneau
+    /// vers la gauche en moins de temps, donc sortir ne le déclenche pas.
+    static let previewDwell: TimeInterval = 0.15
+
     public let state = EdgeDockState()
-    /// Appelé quand un balayage vers la gauche demande la fenêtre. Voir
-    /// `SwipeToOpen`.
-    public var onSwipeOpen: (() -> Void)?
-    private var swipe = SwipeToOpen()
     private let root: (EdgeDockState) -> AnyView
     private var window: NSPanel?
     private var pending: DispatchWorkItem?
+    private var pendingPreview: DispatchWorkItem?
     private var observer: NSObjectProtocol?
 
     public init(root: @escaping (EdgeDockState) -> some View) {
@@ -63,7 +65,7 @@ public final class EdgeReveal {
         let tracking = TrackingView()
         tracking.onEnter = { [weak self] in self?.entered() }
         tracking.onExit = { [weak self] in self?.scheduleClose() }
-        tracking.onScroll = { [weak self] event in self?.scrolled(event) }
+        tracking.onMove = { [weak self] point in self?.moved(to: point) }
         let host = NSHostingView(rootView: root(state))
         host.autoresizingMask = [.width, .height]
         tracking.addSubview(host)
@@ -95,9 +97,11 @@ public final class EdgeReveal {
     /// Ferme le panneau, par exemple après un clic qui ouvre la fenêtre.
     public func close() {
         pending?.cancel()
+        pendingPreview?.cancel()
         state.isArmed = false
         guard state.isOpen else { return }
         state.isOpen = false
+        state.isPreviewing = false
         schedule(after: Self.settle) { [weak self] in
             guard let self, !self.state.isOpen else { return }
             self.place(open: false)
@@ -119,7 +123,8 @@ public final class EdgeReveal {
 
     private func place(open: Bool) {
         guard let screen, let window else { return }
-        let size = open ? EdgePanelMetrics.openWindow : EdgePanelMetrics.restingWindow
+        let size = !open ? EdgePanelMetrics.restingWindow
+            : state.isPreviewing ? EdgePanelMetrics.previewWindow : EdgePanelMetrics.openWindow
         window.setFrame(Self.frame(size: size, in: screen.frame, visible: screen.visibleFrame), display: true)
     }
 
@@ -150,22 +155,38 @@ public final class EdgeReveal {
         }
     }
 
-    /// Les défilements n'arrivent que tant que le curseur est sur la petite
-    /// fenêtre du bord : aucun moniteur global, rien à payer le reste du temps.
-    private func scrolled(_ event: NSEvent) {
-        // Un trackpad seulement : la molette d'une souris compte en lignes,
-        // pas en points, et n'a pas de début ni de fin de geste.
-        guard state.isOpen, event.hasPreciseScrollingDeltas else { return }
-        let phase: SwipeToOpen.Phase =
-            if !event.momentumPhase.isEmpty { .momentum }
-            else if event.phase.contains(.began) { .began }
-            else if event.phase.contains(.ended) || event.phase.contains(.cancelled) { .ended }
-            else { .changed }
-        // Le défilement naturel inverse le signe : on revient aux doigts.
-        let sign: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1
-        if swipe.feed(phase, fingerDX: sign * event.scrollingDeltaX, fingerDY: sign * event.scrollingDeltaY) {
-            onSwipeOpen?()
+    /// Le curseur dans la fenêtre du bord, en points de la fenêtre. Les
+    /// mouvements n'arrivent que tant qu'il y est : rien à payer ailleurs.
+    ///
+    /// À gauche de la carte, dans la marge laissée à la lueur, c'est qu'on va
+    /// vers l'écran : s'y attarder montre l'aperçu, la traverser ne fait rien.
+    private func moved(to point: CGPoint) {
+        guard state.isOpen, !state.isPreviewing else { return }
+        let leftOfCard = point.x < EdgePanelMetrics.glow - 2
+        guard leftOfCard else {
+            pendingPreview?.cancel()
+            pendingPreview = nil
+            return
         }
+        guard pendingPreview == nil else { return }
+        let item = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pendingPreview = nil
+                self.showPreview()
+            }
+        }
+        pendingPreview = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.previewDwell, execute: item)
+    }
+
+    private func showPreview() {
+        guard state.isOpen, !state.isPreviewing, let window,
+              window.frame.contains(NSEvent.mouseLocation) else { return }
+        // La fenêtre d'abord, la forme ensuite : sinon la carte s'élargirait
+        // dans une fenêtre encore étroite et serait coupée.
+        state.isPreviewing = true
+        place(open: true)
     }
 
     private func schedule(after delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
@@ -180,19 +201,19 @@ public final class EdgeReveal {
 private final class TrackingView: NSView {
     var onEnter: () -> Void = {}
     var onExit: () -> Void = {}
-    var onScroll: (NSEvent) -> Void = { _ in }
+    var onMove: (CGPoint) -> Void = { _ in }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(
-            rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            rect: bounds, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
             owner: self, userInfo: nil
         ))
     }
 
     override func mouseEntered(with event: NSEvent) { onEnter() }
     override func mouseExited(with event: NSEvent) { onExit() }
-    override func scrollWheel(with event: NSEvent) { onScroll(event) }
+    override func mouseMoved(with event: NSEvent) { onMove(convert(event.locationInWindow, from: nil)) }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

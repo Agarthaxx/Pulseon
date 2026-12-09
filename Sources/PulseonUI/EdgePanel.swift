@@ -17,6 +17,22 @@ public enum EdgePanelMetrics {
     /// lueur se lisait comme un carré bleu derrière l'arrondi.
     public static let glow: CGFloat = 44
     public static var openWindow: CGSize { CGSize(width: card.width + margin + glow, height: card.height + 2 * glow) }
+
+    /// L'aperçu de la fenêtre, à 45 % : assez pour reconnaître sa journée,
+    /// assez petit pour ne pas couvrir l'écran qu'on regarde.
+    public static let previewScale: CGFloat = 0.45
+    public static var preview: CGSize {
+        CGSize(width: CompactWindow.size.width * previewScale, height: CompactWindow.size.height * previewScale)
+    }
+    /// La marge à gauche de l'aperçu, dans la carte élargie.
+    public static let previewGap: CGFloat = 18
+    /// La carte quand elle montre l'aperçu : la même, élargie vers la gauche.
+    public static var previewCard: CGSize {
+        CGSize(width: card.width + preview.width + previewGap, height: card.height)
+    }
+    public static var previewWindow: CGSize {
+        CGSize(width: previewCard.width + margin + glow, height: previewCard.height + 2 * glow)
+    }
 }
 
 /// L'état partagé entre la fenêtre (AppKit) et le dessin.
@@ -29,6 +45,9 @@ public final class EdgeDockState {
     /// que la barre de menu est partie, la languette est le seul signe
     /// toujours visible : elle passe en pointillé, la forme de l'inconnu.
     public var needsAttention = false
+    /// Le curseur s'est attardé à gauche du panneau : la carte s'élargit et
+    /// montre l'aperçu de la fenêtre.
+    public var isPreviewing = false
     public init() {}
 }
 
@@ -36,20 +55,27 @@ public final class EdgeDockState {
 /// remplacent : la languette *devient* le panneau. C'est ce qui donne au geste
 /// sa continuité — le trait de lumière reste au même endroit et le panneau
 /// naît de lui.
-public struct EdgeDock<Content: View>: View {
+public struct EdgeDock<Content: View, Preview: View>: View {
     private let state: EdgeDockState
     private let palette: PulseonPalette
     private let content: () -> Content
+    private let preview: () -> Preview
 
-    public init(state: EdgeDockState, palette: PulseonPalette, @ViewBuilder content: @escaping () -> Content) {
+    public init(
+        state: EdgeDockState, palette: PulseonPalette,
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder preview: @escaping () -> Preview = { EmptyView() }
+    ) {
         self.state = state
         self.palette = palette
         self.content = content
+        self.preview = preview
     }
 
     public var body: some View {
         let open = state.isOpen
-        let size = open ? EdgePanelMetrics.card : EdgePanelMetrics.tab
+        let previewing = open && state.isPreviewing
+        let size = previewing ? EdgePanelMetrics.previewCard : open ? EdgePanelMetrics.card : EdgePanelMetrics.tab
         let radius: CGFloat = open ? 22 : 2
 
         ZStack(alignment: .trailing) {
@@ -100,10 +126,25 @@ public struct EdgeDock<Content: View>: View {
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                     .transition(.opacity.animation(.easeOut(duration: 0.12)))
             }
+
+            // L'aperçu naît dans la partie gauche de la même carte : elle
+            // s'élargit, rien ne se pose à côté.
+            if previewing {
+                preview()
+                    .frame(width: EdgePanelMetrics.preview.width, height: EdgePanelMetrics.preview.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(palette.hairline, lineWidth: 1)
+                    }
+                    .padding(.trailing, EdgePanelMetrics.card.width)
+                    .transition(.opacity.animation(.easeOut(duration: 0.18).delay(0.08)))
+            }
         }
         .padding(.trailing, EdgePanelMetrics.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: open)
+        .animation(.spring(response: 0.42, dampingFraction: 0.85), value: previewing)
         .animation(.easeOut(duration: 0.15), value: state.isArmed)
     }
 }
@@ -278,5 +319,36 @@ private struct VerticalLine: Shape {
             path.move(to: CGPoint(x: rect.midX, y: rect.minY))
             path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
         }
+    }
+}
+
+/// La fenêtre en réduction, telle qu'elle s'ouvrira : l'en-tête et le jour.
+/// Rendue à sa vraie taille puis réduite, pour que l'aperçu soit exactement
+/// la fenêtre et pas une maquette qui lui ressemble.
+public struct DashboardPreview: View {
+    private let day: DayPresentation
+    private let title: String
+    private let palette: PulseonPalette
+
+    public init(day: DayPresentation, title: String, palette: PulseonPalette) {
+        self.day = day
+        self.title = title
+        self.palette = palette
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            CompactHeader(
+                screen: .constant(.day), title: title, canGoForward: false, palette: palette,
+                onPrevious: {}, onNext: {})
+            CompactDay(day: day, palette: palette)
+        }
+        .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+        .background(palette.groundGradient)
+        // Une image, pas une fenêtre : ni survol, ni animation d'apparition.
+        .environment(\.pulseonMotion, false)
+        .allowsHitTesting(false)
+        .scaleEffect(EdgePanelMetrics.previewScale, anchor: .topLeading)
+        .frame(width: EdgePanelMetrics.preview.width, height: EdgePanelMetrics.preview.height, alignment: .topLeading)
     }
 }
