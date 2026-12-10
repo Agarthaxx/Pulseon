@@ -102,6 +102,7 @@ public final class CollectionEngine {
         self.browser = DayBrowser(store: store, registry: registry)
         self.periods = PeriodBrowser(store: store, registry: registry)
         if collecting {
+            LaunchAtLogin.refreshIfEnabled()
             start()
             startRefreshing()
         } else {
