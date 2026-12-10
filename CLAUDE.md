@@ -349,6 +349,10 @@ date et le commit du build (`BuildStamp`, `+` si l'arbre était modifié).
 **Démarrage automatique** : un `LaunchAgent`, activé depuis les Réglages et
 seulement de là. `SMAppService` exige une vraie signature, la signature ad-hoc
 n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
+**Le plist porte `ProcessType` `Interactive`** : sans lui, launchd lance l'app
+en daemon bridé (CPU et disque), et le panneau saccadait après chaque
+redémarrage alors qu'il était fluide lancé depuis Spotlight (2026-12-10).
+Un plist périmé est réécrit au lancement (`refreshIfEnabled`).
 
 ## Conventions
 
