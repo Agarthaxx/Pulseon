@@ -129,7 +129,6 @@ final class Agent {
         let reveal = EdgeReveal { state in
             EdgeRoot(state: state, engine: engine) { Agent.shared.showDashboard() }
         }
-        reveal.onSwipeOpen = { Agent.shared.showDashboard() }
         reveal.start()
         edge = reveal
     }

@@ -236,9 +236,11 @@ la carte, le flou était coupé net et dessinait un carré bleu.
 Tout ce qu'elle portait est dans l'écran **Réglages** (⌘4 ou ⌘,) ; ses alertes
 sont passées au bord : la languette devient **pointillée** quand rien n'est
 mesuré (collecte suspendue ou en panne — pas la télé injoignable, le Mac
-quitte la maison), et le panneau le dit en toutes lettres. Chemins vers
-la fenêtre : un clic sur le panneau, et un **balayage à deux doigts vers la
-gauche** (`SwipeToOpen`, 60 points, l'élan ignoré). **Relancer l'app**
+quitte la maison), et le panneau le dit en toutes lettres. On ouvre la
+fenêtre d'un **clic sur le panneau**, et c'est tout : un balayage à deux
+doigts puis un aperçu de la fenêtre à gauche du panneau ont été essayés et
+retirés le même jour — Arthur ne veut pas de geste, et l'aperçu ne montrait
+rien de plus que le panneau. **Relancer l'app**
 (Spotlight, Finder) sort le panneau du bord, pas la fenêtre (2026-12-09) — le
 filet si le bord devenait inaccessible ; il se range seul après 5 s si le
 curseur n'y vient pas. Lancée par le `LaunchAgent`, l'app ne reçoit aucun
@@ -353,7 +355,8 @@ n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
 - **Ne pas reproposer** ce qu'Arthur a écarté : la PlayStation, les graphiques
   en colonnes, les objectifs quotidiens, la direction « verre » en sombre et le
   verre presque transparent en clair, le rail unique
-  de la chronologie, la découverte réseau de la télé, l'app iOS.
+  de la chronologie, la découverte réseau de la télé, l'app iOS, un geste ou
+  un aperçu pour ouvrir la fenêtre depuis le bord.
 
 ## Références
 
