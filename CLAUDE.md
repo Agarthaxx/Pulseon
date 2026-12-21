@@ -236,13 +236,13 @@ la carte, le flou était coupé net et dessinait un carré bleu.
 Tout ce qu'elle portait est dans l'écran **Réglages** (⌘4 ou ⌘,) ; ses alertes
 sont passées au bord : la languette devient **pointillée** quand rien n'est
 mesuré (collecte suspendue ou en panne — pas la télé injoignable, le Mac
-quitte la maison), et le panneau le dit en toutes lettres. Trois chemins vers
-la fenêtre : un clic sur le panneau, un **balayage à deux doigts vers la
-gauche** (`SwipeToOpen`, 60 points, l'élan ignoré), et **relancer l'app**,
-le filet si le bord devenait inaccessible. Un frôlement du bord gauche du
-panneau a été écarté : c'est par là qu'on en sort. Lancée à la main, l'app
-ouvre sa fenêtre ; lancée par le `LaunchAgent`, elle ne reçoit aucun Apple
-Event et reste au bord. La fenêtre est une `NSWindow` faite à la main
+quitte la maison), et le panneau le dit en toutes lettres. Chemins vers
+la fenêtre : un clic sur le panneau, et un **balayage à deux doigts vers la
+gauche** (`SwipeToOpen`, 60 points, l'élan ignoré). **Relancer l'app**
+(Spotlight, Finder) sort le panneau du bord, pas la fenêtre (2026-12-09) — le
+filet si le bord devenait inaccessible ; il se range seul après 5 s si le
+curseur n'y vient pas. Lancée par le `LaunchAgent`, l'app ne reçoit aucun
+Apple Event et ne sort rien. La fenêtre est une `NSWindow` faite à la main
 (`Agent`) : une scène SwiftUI ne s'ouvre que depuis une vue vivante, et il
 n'y en a plus quand la fenêtre est fermée. **Pas d'`App` SwiftUI du tout** :
 elle exige une scène, et la scène `Settings` vide laissait une fenêtre
