@@ -29,6 +29,16 @@ import Foundation
 ///
 /// `KeepAlive` reste à faux, pour que « Quitter Pulseon » quitte vraiment au
 /// lieu d'être ressuscité dans la seconde.
+///
+/// ## `ProcessType` : `Interactive`
+///
+/// Sans cette clé, launchd lance le job comme un **daemon** et le bride :
+/// « light resource limits […] throttling its CPU usage and I/O bandwidth »
+/// (`man launchd.plist`). Constaté le 2026-12-10 : lancé à l'ouverture de
+/// session, le panneau du bord saccadait ; le même binaire lancé depuis
+/// Spotlight était fluide (`launchctl print` : `spawn type = daemon`).
+/// `Interactive` lui rend les ressources d'une app — c'en est une, avec une
+/// interface à l'écran.
 @MainActor
 public enum LaunchAtLogin {
     public enum State: Equatable {
@@ -61,6 +71,23 @@ public enum LaunchAtLogin {
         return FileManager.default.fileExists(atPath: plistURL.path) ? .enabled : .disabled
     }
 
+    /// Réécrit le fichier s'il est activé mais périmé (un ancien Pulseon l'a
+    /// écrit sans `ProcessType`, ou l'app a changé de place). Sans ça, un
+    /// correctif du fichier n'atteindrait jamais une installation existante :
+    /// il n'est écrit qu'au clic dans les Réglages. Effet à la prochaine
+    /// ouverture de session, quand launchd le relit.
+    public static func refreshIfEnabled() {
+        guard let executable = installedExecutable else { return }
+        refresh(at: plistURL, executable: executable)
+    }
+
+    static func refresh(at url: URL, executable: String) {
+        guard let current = try? String(contentsOf: url, encoding: .utf8) else { return }
+        let expected = plist(for: executable)
+        guard current != expected else { return }
+        try? expected.write(to: url, atomically: true, encoding: .utf8)
+    }
+
     /// - Returns: nil si tout s'est bien passé, sinon un message affichable.
     @discardableResult
     public static func setEnabled(_ enabled: Bool) -> String? {
@@ -83,7 +110,7 @@ public enum LaunchAtLogin {
         }
     }
 
-    private static func plist(for executable: String) -> String {
+    static func plist(for executable: String) -> String {
         """
         <?xml version="1.0" encoding="UTF-8"?>
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" \
@@ -100,6 +127,8 @@ public enum LaunchAtLogin {
             <true/>
             <key>KeepAlive</key>
             <false/>
+            <key>ProcessType</key>
+            <string>Interactive</string>
         </dict>
         </plist>
         """

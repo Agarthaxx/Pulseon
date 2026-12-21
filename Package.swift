@@ -1,12 +1,12 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Le cœur partagé entre l'app iOS et l'app macOS. Volontairement sans
-// dépendance sur SwiftUI ni SwiftData : la logique d'agrégation est du Swift
-// pur, donc testable en ligne de commande sans Xcode ni simulateur.
+// Pulseon, app macOS seulement. Le cœur est volontairement sans dépendance
+// sur SwiftUI ni SwiftData : la logique d'agrégation est du Swift pur, donc
+// testable en ligne de commande.
 let package = Package(
     name: "PulseonCore",
-    platforms: [.macOS(.v14), .iOS(.v17)],
+    platforms: [.macOS(.v14)],
     products: [
         .library(name: "PulseonCore", targets: ["PulseonCore"]),
         .library(name: "PulseonUI", targets: ["PulseonUI"]),
@@ -14,10 +14,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "PulseonCore"),
-        // Les vues, séparées des deux apps parce qu'elles sont *les mêmes* :
-        // le jour où la cible iOS existera, elle consommera ce paquet sans
-        // qu'une ligne de dessin soit réécrite. D'où l'interdiction d'y
-        // toucher à AppKit, qui n'existe pas sur iPhone.
+        // Les vues, sans AppKit : elles se rendent hors écran (preview, tests)
+        // sans fenêtre ni application, et tout ce qui touche au système leur
+        // arrive déjà traduit par PulseonMacKit.
         .target(name: "PulseonUI", dependencies: ["PulseonCore"]),
         // Tout le code macOS sauf le point d'entrée. Une bibliothèque, et pas
         // l'exécutable, parce qu'un `@main` démarre l'app dans le processus de

@@ -62,7 +62,6 @@ struct CollectionEngineTests {
         // second, et l'afficher ici ferait passer une journée mesurée à zéro
         // pour une panne.
         #expect(engine.today?.coveredTotal == 0)
-        #expect(engine.menuBarTitle != "—")
     }
 
     @Test("Le total affiché est celui des sessions du jour")
@@ -77,12 +76,11 @@ struct CollectionEngineTests {
         let engine = base.engine()
         let digest = try #require(engine.today)
         #expect(digest.coveredTotal == duration)
-        #expect(engine.menuBarTitle == DurationFormat.live(duration))
     }
 
-    @Test("Deux écrans en même temps ne comptent qu'une fois dans la barre")
+    @Test("Deux écrans en même temps ne comptent qu'une fois")
     @MainActor
-    func simultaneousScreensAreMergedInTheMenuBar() throws {
+    func simultaneousScreensAreMerged() throws {
         let base = try Base()
         let (start, duration) = base.elapsed(upTo: 3600)
 
@@ -94,29 +92,10 @@ struct CollectionEngineTests {
 
         let engine = base.engine()
         let digest = try #require(engine.today)
-        // La barre de menu porte le `coveredTotal` : on n'a pas passé deux
-        // heures devant un écran, on en a passé une devant deux écrans.
+        // Le panneau porte le `coveredTotal` : on n'a pas passé deux heures
+        // devant un écran, on en a passé une devant deux écrans.
         #expect(digest.coveredTotal == duration)
         #expect(digest.summedTotal == duration * 2)
-        #expect(engine.menuBarTitle == DurationFormat.live(duration))
-    }
-
-    @Test("Une relecture ne réécrit le titre que s'il change")
-    @MainActor
-    func refreshKeepsTheTitleStable() throws {
-        let base = try Base()
-        let (start, duration) = base.elapsed(upTo: 600)
-        base.store.openSession(device: .mac, entity: "Ghostty", at: start)
-        base.store.closeOpenSession(device: .mac, at: start.addingTimeInterval(duration))
-
-        let engine = base.engine()
-        let before = engine.menuBarTitle
-        engine.refresh()
-
-        // Le tick tourne une fois par seconde pour toujours : réassigner un
-        // titre identique réveillerait les vues pour rien. C'est la même
-        // discipline que `noteApp`, qui n'écrit pas quand rien n'a changé.
-        #expect(engine.menuBarTitle == before)
     }
 
     @Test("La journée d'hier n'entre pas dans le total du jour")

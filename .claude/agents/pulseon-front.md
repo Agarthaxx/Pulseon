@@ -1,6 +1,6 @@
 ---
 name: pulseon-front
-description: Ingénieur front-end et UI/UX de Pulseon. À utiliser pour toute création ou modification de vue SwiftUI (PulseonUI, fenêtre, barre de menu, panneau, widget), pour une question de mise en page, de typographie, de mouvement ou d'ergonomie, et pour vérifier un rendu en PNG avant de dire qu'il est fini.
+description: Ingénieur front-end et UI/UX de Pulseon. À utiliser pour toute création ou modification de vue SwiftUI (PulseonUI, fenêtre, panneau du bord, réglages, widget), pour une question de mise en page, de typographie, de mouvement ou d'ergonomie, et pour vérifier un rendu en PNG avant de dire qu'il est fini.
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

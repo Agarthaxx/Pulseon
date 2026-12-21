@@ -6,8 +6,8 @@ import PulseonUI
 ///
 /// Vit ici plutôt que dans la vue pour deux raisons : la navigation entre les
 /// jours a des règles (on ne va pas dans le futur, minuit fait avancer la
-/// journée courante) et une règle se teste ; et le jour où l'app iOS existera,
-/// c'est cette classe qu'on remplacera — pas le dessin.
+/// journée courante) et une règle se teste ; et la vue, qui ne fait que
+/// dessiner, reste rendable sans base.
 @MainActor
 @Observable
 public final class DayBrowser {
@@ -50,9 +50,7 @@ public final class DayBrowser {
 
     /// De quoi afficher les icônes des apps de la journée.
     ///
-    /// Passe par le browser parce que c'est déjà lui que la fenêtre tient, et
-    /// que c'est lui qu'on remplacera pour iOS : le jour venu, l'écran demandera
-    /// ses icônes au même endroit, et c'est la source dessous qui changera.
+    /// Passe par le browser parce que c'est déjà lui que la fenêtre tient.
     /// Sans registre — le cas des tests — personne n'a d'icône, ce qui reste une
     /// réponse valable.
     public var appIcons: AppIconSource { registry?.iconSource ?? .unavailable }

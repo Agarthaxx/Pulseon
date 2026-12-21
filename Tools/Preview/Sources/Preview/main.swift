@@ -595,9 +595,15 @@ for (name, presented) in [("dense", denseDay), ("vide", emptyCompactDay), ("pass
 
 for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
     let palette = PulseonTheme.palette(for: scheme)
-    for (state, open) in [("repos", false), ("ouvert", true)] {
+    // « alerte » : la collecte suspendue. La languette au repos passe en
+    // pointillé, le panneau ouvert le dit en toutes lettres.
+    for (state, open, alert) in [
+        ("repos", false, false), ("ouvert", true, false),
+        ("alerte-repos", false, true), ("alerte-ouvert", true, true),
+    ] {
         let dock = EdgeDockState()
         dock.isOpen = open
+        dock.needsAttention = alert
         shoot(
             // **À la taille de la vraie fenêtre, rognée comme elle** : rendue
             // dans un cadre plus grand, la lueur coupée par la fenêtre ne se
@@ -605,7 +611,7 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
             ZStack(alignment: .trailing) {
                 Color(white: scheme == .dark ? 0.3 : 0.75)
                 EdgeDock(state: dock, palette: palette) {
-                    EdgePanel(day: editorialDay, palette: palette)
+                    EdgePanel(day: editorialDay, palette: palette, notice: alert ? "Collecte suspendue" : nil)
                 }
                 .frame(
                     width: (open ? EdgePanelMetrics.openWindow : EdgePanelMetrics.restingWindow).width,
@@ -617,6 +623,39 @@ for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
             .environment(\.colorScheme, scheme)
             .environment(\.appIcons, demoIcons),
             size: CGSize(width: 420, height: 520), named: "pulseon-bord-\(state)-\(name)"
+        )
+    }
+}
+
+
+// MARK: - Les réglages
+
+/// Tout ce que portait le menu de la barre, retirée le 2026-12-09. Deux états :
+/// tout va bien, et la collecte suspendue avec la télé injoignable.
+for (name, scheme) in [("sombre", ColorScheme.dark), ("clair", .light)] {
+    let palette = PulseonTheme.palette(for: scheme)
+    for (state, snapshot) in [
+        ("normal", SettingsSnapshot(
+            isCollecting: true, tvUnreachable: false, launchAtLogin: .enabled,
+            lastExport: "28 564 sessions exportées", storePath: "~/Library/Application Support/Pulseon/Pulseon.store",
+            build: "Compilée le 9 déc. à 21:40 · e0bd3a1")),
+        ("suspendu", SettingsSnapshot(
+            isCollecting: false, tvUnreachable: true, launchAtLogin: .disabled,
+            storePath: "~/Library/Application Support/Pulseon/Pulseon.store",
+            build: "Compilée le 9 déc. à 21:40 · e0bd3a1")),
+    ] {
+        shoot(
+            VStack(spacing: 0) {
+                CompactHeader(
+                    screen: .constant(.settings), title: nil, canGoForward: false, palette: palette,
+                    onPrevious: {}, onNext: {}
+                )
+                CompactSettings(snapshot: snapshot, actions: .inert, palette: palette)
+            }
+            .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+            .background(palette.groundGradient)
+            .environment(\.colorScheme, scheme),
+            size: CompactWindow.size, named: "pulseon-reglages-\(state)-\(name)"
         )
     }
 }
@@ -718,5 +757,103 @@ MainActor.assumeIsolated {
             .environment(\.pulseonGlass, false),
             size: scene, named: "pulseon-vitrine-\(name)"
         )
+    }
+}
+
+// MARK: - Le verre, capturé à l'écran
+
+/// Le verre ne se rend pas par `ImageRenderer` : il est composé par le serveur
+/// de fenêtres, d'après ce qui se trouve **derrière** la fenêtre. Ce mode ouvre
+/// donc une vraie fenêtre transparente, en clair, avec le vrai fond
+/// (`PulseonGround`), devant un fond fait du fond d'écran d'Arthur, et capture
+/// **cette zone seulement** — jamais l'écran entier, qui montrerait le reste du
+/// bureau.
+///
+/// C'est ainsi que le verre a été choisi, sur planche, le 2026-12-09.
+///
+///   swift run --package-path Tools/Preview Preview <dossier> --verre
+if CommandLine.arguments.contains("--verre") {
+    MainActor.assumeIsolated { GlassShot.run() }
+}
+
+@MainActor
+enum GlassShot {
+    static var windows: [NSWindow] = []
+
+    static func run() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+
+        let screen = NSScreen.main!.frame
+        let size = CompactWindow.size
+        let margin: CGFloat = 48
+        let origin = CGPoint(x: (screen.width - size.width) / 2, y: (screen.height - size.height) / 2)
+        let zone = CGRect(
+            x: origin.x - margin, y: origin.y - margin,
+            width: size.width + 2 * margin, height: size.height + 2 * margin)
+
+        // Le fond d'écran d'Arthur, rempli et non ajusté : une bande grise sur
+        // les côtés ferait croire que le verre est sombre.
+        let backdrop = NSWindow(contentRect: zone, styleMask: [.borderless], backing: .buffered, defer: false)
+        backdrop.level = .floating
+        let wallpaper = NSView(frame: CGRect(origin: .zero, size: zone.size))
+        wallpaper.wantsLayer = true
+        if let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) {
+            wallpaper.layer?.contents = NSImage(contentsOf: url)
+        }
+        wallpaper.layer?.contentsGravity = .resizeAspectFill
+        backdrop.contentView = wallpaper
+        backdrop.orderFrontRegardless()
+
+        let window = NSWindow(
+            contentRect: CGRect(origin: origin, size: size),
+            styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.level = .floating
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: content)
+        window.orderFrontRegardless()
+        windows = [backdrop, window]
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            capture(zone, screenHeight: screen.height, named: "pulseon-verre-clair")
+            exit(0)
+        }
+        app.run()
+    }
+
+    static var content: some View {
+        let palette = PulseonTheme.palette(for: .light)
+        return VStack(spacing: 0) {
+            CompactHeader(
+                screen: .constant(.day), title: "Mar 08 déc", canGoForward: false, palette: palette,
+                onPrevious: {}, onNext: {}
+            )
+            CompactDay(day: editorialDay, palette: palette)
+        }
+        .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
+        .ignoresSafeArea()
+        .background(PulseonGround(Rectangle(), palette: palette))
+        .environment(\.colorScheme, .light)
+        .environment(\.appIcons, demoIcons)
+        // Le chiffre qui monte s'arrêterait n'importe où, et le pointeur
+        // d'Arthur allumerait un survol : on regarde un fond, pas un instant.
+        .environment(\.pulseonMotion, false)
+        .allowsHitTesting(false)
+    }
+
+    /// Capture la zone, en points depuis le coin haut gauche de l'écran.
+    static func capture(_ zone: CGRect, screenHeight: CGFloat, named name: String) {
+        let top = screenHeight - zone.maxY
+        let rect = "\(Int(zone.minX)),\(Int(top)),\(Int(zone.width)),\(Int(zone.height))"
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        task.arguments = ["-x", "-R", rect, "\(outputDirectory)/\(name).png"]
+        try? task.run()
+        task.waitUntilExit()
+        print("\(outputDirectory)/\(name).png")
     }
 }

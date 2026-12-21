@@ -206,10 +206,9 @@ public final class AppRegistry {
     /// L'accès des vues aux icônes, sous la seule forme que `PulseonUI` sait
     /// recevoir.
     ///
-    /// **C'est ici que `NSImage` s'arrête.** Les vues serviront telles quelles à
-    /// l'app iOS, où `NSImage` n'existe pas ; la traduction se fait donc du côté
-    /// qui connaît la plateforme, et le paquet de dessin ne voit passer qu'une
-    /// `Image` de SwiftUI.
+    /// **C'est ici que `NSImage` s'arrête.** `PulseonUI` reste sans AppKit ;
+    /// la traduction se fait donc du côté qui connaît le système, et le paquet
+    /// de dessin ne voit passer qu'une `Image` de SwiftUI.
     ///
     /// Capture faible : la fonction vit dans l'environnement SwiftUI, donc aussi
     /// longtemps que la fenêtre — la garder forte ferait vivre le registre, et

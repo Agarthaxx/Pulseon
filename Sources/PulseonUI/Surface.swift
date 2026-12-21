@@ -78,7 +78,7 @@ public struct PulseonBackground: View {
         ZStack {
             // Le fond n'est pas une couleur mais une lumière : le dégradé
             // porte la variation, les halos ne font que la troubler.
-            palette.groundGradient
+            PulseonGround(Rectangle(), palette: palette)
 
             // Le halo derrière l'anneau : le héros de l'écran se détachait
             // sur un fond plat, donc il flottait au lieu d'être posé.

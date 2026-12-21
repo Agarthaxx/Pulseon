@@ -107,8 +107,8 @@ fois pendant 1h15 »*.
 
 Autant le dire clairement : **le code est écrit par Claude. La direction, les arbitrages et
 la revue sont de moi.** Je fonctionne avec lui comme un tech lead avec son dev — il livre, il
-me signale ce qui est discutable, et il ne merge jamais à ma place. 205 commits, 62 pull
-requests que j'ai relues et mergées, une branche par feature.
+me signale ce qui est discutable, et il ne merge jamais à ma place. Plus de 200 commits,
+plus de 60 pull requests que j'ai relues et mergées, une branche par feature.
 
 Ce que ça veut dire concrètement, c'est que mon travail est ailleurs que dans la syntaxe :
 
@@ -255,7 +255,7 @@ PulseonMacKit  2 885 l.  Le macOS : collecteurs, persistance SwiftData, sondes r
 PulseonMac       462 l.  Le point d'entrée et rien d'autre.
 ```
 
-L'app **est** le collecteur : un agent de barre de menu qui tourne en continu, sans fenêtre
+L'app **est** le collecteur : un agent au bord droit de l'écran qui tourne en continu, sans fenêtre
 ouverte. C'est la règle fondatrice — la mesure ne doit jamais dépendre d'une fenêtre. Et rien
 ne sort de ma machine : l'API de la télé est locale, les icônes viennent du disque, aucun
 tiers n'est appelé.
@@ -269,7 +269,7 @@ tiers n'est appelé.
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer   # Xcode complet requis
-swift build && swift test          # 227 tests, 23 suites, tous verts
+swift build && swift test          # 231 tests, 25 suites, tous verts
 
 ./Scripts/preview.sh               # rend les vues en PNG et les ouvre
 ./Scripts/build-app.sh             # fabrique Pulseon.app, sans projet Xcode
@@ -277,10 +277,10 @@ swift build && swift test          # 227 tests, 23 suites, tous verts
 
 | | |
 |---|---|
-| Code | 7 932 lignes de Swift, 4 paquets |
-| Tests | 4 051 lignes, **227 tests**, 23 suites |
-| Historique | 205 commits, 62 PR relues et mergées, depuis le 14 août |
-| Données réelles | 28 391 sessions mesurées sur ma machine |
+| Code | 8 278 lignes de Swift, 4 paquets |
+| Tests | 4 080 lignes, **231 tests**, 25 suites |
+| Historique | plus de 200 commits et 60 PR relues et mergées, depuis le 14 août |
+| Données réelles | plus de 28 500 sessions mesurées sur ma machine |
 
 ---
 
@@ -298,8 +298,9 @@ open /Applications/Pulseon.app
 ```
 
 Le script compile, assemble le bundle, pose l'icône et signe en ad-hoc. Pulseon se loge dans
-la barre de menu — pas dans le Dock — et se met à compter ton Mac immédiatement, sans aucune
-permission à accorder. Le démarrage à l'ouverture de session s'active depuis son menu, et
+un trait au bord droit de l'écran — ni barre de menu, ni Dock — et se met à compter ton Mac
+immédiatement, sans aucune permission à accorder. Le démarrage à l'ouverture de session s'active
+depuis ses Réglages, et
 **seulement** depuis là : l'ajouter en plus dans Réglages Système lance deux collecteurs en
 parallèle, je l'ai payé une fois.
 
@@ -313,4 +314,4 @@ Deux choses à savoir avant de te lancer :
   qu'un réglage à lui donner, et c'est de loin la source la plus simple à adapter.
 
 Tes données restent chez toi : la base vit dans `~/Library/Application Support/Pulseon/`, et
-tu peux tout ressortir en CSV ou en JSON depuis le menu de l'app.
+tu peux tout ressortir en CSV ou en JSON depuis ses Réglages.

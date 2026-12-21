@@ -83,8 +83,8 @@ une définition d'« actif » décidée par chaque collecteur pour son appareil.
 
 ## Le collecteur Mac
 
-L'app est un **agent de barre de menu** qui collecte en continu, fenêtre
-ouverte ou non. La fenêtre ne fait que lire ce qui est déjà en base.
+L'app est un **agent sans barre de menu, qui vit au bord droit de l'écran**
+et collecte en continu, fenêtre ouverte ou non. La fenêtre ne fait que lire ce qui est déjà en base.
 
 **Ce que « actif » veut dire.** Clavier/souris **ou** l'assertion
 `PreventUserIdleDisplaySleep` (une vidéo en lecture) — sans elle, deux heures
@@ -196,8 +196,13 @@ l'historique git de ce fichier (commit de la PR #61), le code est parti.
 
 **Fenêtre fixe de 1280 × 720, sans barre de titre**, identité **noire et
 blanche à une seule couleur** (bleu électrique), qui suit le thème du Mac
-(2026-12-08). Règles visuelles dans la skill `pulseon-design`.
+(2026-12-08). **En clair, le fond est du verre** voilé de blanc à 30 %
+(`PulseonGround`, 2026-12-09) : la fenêtre est transparente et le verre la
+peint. En sombre, le noir reste opaque. Règles visuelles dans la skill
+`pulseon-design`.
 
+- **Le logo de l'en-tête est le bouton d'accueil** : il ramène au jour
+  d'aujourd'hui depuis n'importe quel écran (2026-12-09).
 - **Jour** (`CompactDay`) : l'anneau de la journée par appareil, quatre faits
   (premier écran, dernier écran ou « jusqu'ici », plus longue traite,
   coupures, écart à l'habitude), le pouls de la journée par quart d'heure, les
@@ -224,21 +229,42 @@ blanche à une seule couleur** (bleu électrique), qui suit le thème du Mac
 **La languette du bord droit** (`EdgeReveal`, `EdgeDock`) : un trait lumineux
 toujours visible au milieu du bord droit, qui **devient** le panneau (total,
 app du moment, pouls, trois apps) après 0,15 s de survol. Une seule forme qui
-change de taille, jamais deux vues qui se remplacent. Pas de moniteur global de
-la souris : la fenêtre fait 12 × 160 points au repos et ne grandit qu'à
+change de taille, jamais deux vues qui se remplacent — **pas d'`if` dans la
+forme** : un `if` fond deux vues l'une dans l'autre, et la languette allumée
+s'effaçait sur place en un flash blanc-bleu (2026-12-09). Fond et pointillé
+sont des calques dont seule l'opacité change. **La fermeture a sa propre
+courbe**, sans rebond (un rebond sur 4 points faisait trembler la
+languette), et le contenu est rogné par la carte qui rétrécit au lieu d'en
+déborder. Pas de moniteur global de la souris : la fenêtre fait 12 × 160 points au repos et ne grandit qu'à
 l'ouverture, **avec 44 points de marge pour la lueur** — à la taille exacte de
 la carte, le flou était coupé net et dessinait un carré bleu.
 
-**La barre de menu** affiche le total du jour à la seconde (`3h07:12`). Le
-disque est relu chaque minute, le tick d'une seconde ne fait qu'une addition.
-`Label` y jette le texte en silence : il faut un `Text` qui interpole l'image.
-Une lecture qui échoue affiche un tiret, jamais un zéro.
+**Plus de barre de menu** (2026-12-09, « pas de pollution visuelle en haut »).
+Tout ce qu'elle portait est dans l'écran **Réglages** (⌘4 ou ⌘,) ; ses alertes
+sont passées au bord : la languette devient **pointillée** quand rien n'est
+mesuré (collecte suspendue ou en panne — pas la télé injoignable, le Mac
+quitte la maison), et le panneau le dit en toutes lettres. On ouvre la
+fenêtre d'un **clic sur le panneau**, et c'est tout : un balayage à deux
+doigts puis un aperçu de la fenêtre à gauche du panneau ont été essayés et
+retirés le même jour — Arthur ne veut pas de geste, et l'aperçu ne montrait
+rien de plus que le panneau. **Relancer l'app**
+(Spotlight, Finder) sort le panneau du bord, pas la fenêtre (2026-12-09) — le
+filet si le bord devenait inaccessible ; il se range seul après 5 s si le
+curseur n'y vient pas. Lancée par le `LaunchAgent`, l'app ne reçoit aucun
+Apple Event et ne sort rien. La fenêtre est une `NSWindow` faite à la main
+(`Agent`) : une scène SwiftUI ne s'ouvre que depuis une vue vivante, et il
+n'y en a plus quand la fenêtre est fermée. **Pas d'`App` SwiftUI du tout** :
+elle exige une scène, et la scène `Settings` vide laissait une fenêtre
+« Pulseon Settings » fantôme à côté de la vraie. Le `@main` démarre AppKit et
+pose une barre de menus minimale, sans « Quitter » ⌘Q. Le panneau lit la journée à la
+seconde (le disque chaque minute, le tick n'additionne) ; un échec de lecture
+y affiche un tiret, jamais un zéro.
 
 **L'app n'apparaît dans le Dock que fenêtre ouverte** (`DockPresence`) :
 `LSUIElement` garde ⌘Q hors de portée, sans quoi quitter la fenêtre
 arrêterait la collecte. Deux pièges : la fenêtre qui se ferme est encore dans
-`NSApp.windows` au moment de `willClose`, et l'élément de barre de menu porte
-lui aussi une fenêtre (d'où le critère `.titled`). Le retour en `.accessory`
+`NSApp.windows` au moment de `willClose`, et la languette du bord porte elle
+aussi une fenêtre (d'où le critère `.titled`). Le retour en `.accessory`
 attend 250 ms que l'animation de fermeture soit finie. Le plein écran est
 désactivé, et la racine porte `.ignoresSafeArea()` — sans elle la fenêtre
 mesurait 1280 × 748.
@@ -261,15 +287,16 @@ Mesuré, pas supposé (banc `Tools/Preview`, cible `Bench`) :
   `repeatForever` coûtait un cœur entier, et un point de 8 px seul dans une
   fenêtre vide aussi. D'où la règle 5.
 - **Le coût d'une valeur qui change se paie sur toute la vue qui la lit.** Le
-  titre de la barre lu dans le corps de l'app faisait réévaluer toutes les
-  scènes chaque seconde : 6,4 % d'un cœur, 1,6 % une fois isolé dans
-  `MenuBarLabel`. Lire ce qui change depuis la plus petite vue possible.
+  titre de l'ancienne barre de menu, lu dans le corps de l'app, faisait
+  réévaluer toutes les scènes chaque seconde : 6,4 % d'un cœur, 1,6 % une fois
+  isolé dans une petite vue. Lire ce qui change depuis la plus petite vue
+  possible.
 - **Optimiser avant d'avoir isolé la cause ne coûte que du temps** : trois
   optimisations du halo n'avaient rien changé.
 
 ## Données
 
-**L'export** (`DataExport`, CSV ou JSON depuis le menu) sort le **brut**,
+**L'export** (`DataExport`, CSV ou JSON depuis les Réglages) sort le **brut**,
 jamais l'agrégat : une session ouverte n'a pas de fin, une entité absente reste
 vide, les champs inconnus sortent en `null`, chaque instant porte son décalage
 horaire, l'échappement RFC 4180 est complet, et les noms commençant par `=` ne
@@ -302,7 +329,9 @@ swift build && swift test
 
 **Regarder avant de livrer** : `./Scripts/preview.sh` rend les vues en PNG
 hors écran (skill `pulseon-preview`). `ImageRenderer` ne dessine ni le verre
-(`\.pulseonGlass = false`) ni l'intérieur d'un `ScrollView`. Ses PNG sont
+(`\.pulseonGlass = false`) ni l'intérieur d'un `ScrollView`. Pour voir le
+verre : `--verre` ouvre une vraie fenêtre devant le fond d'écran et ne capture
+que sa zone, jamais l'écran entier. Ses PNG sont
 redessinés en sRGB : laissés avec leur profil HDR (BT.2100 PQ), ils sortaient
 ternes partout, README compris. **Une preview
 doit traverser le code testé et ressembler à la vraie base** : une démo à longs
@@ -321,12 +350,16 @@ Puis vérifier, aucune vérification ne se déduisant des autres : `pgrep -x
 Pulseon | wc -l` vaut 1 ; `sfltool dumpbtm | grep -A6 -i pulseon` montre une
 seule inscription `legacy agent` ; `PulseonBuildCommit` de l'`Info.plist` vaut
 le commit courant ; la base a écrit une session dans la minute. Deux fois, des
-« bugs » n'étaient qu'un binaire périmé : c'est pour ça que le menu affiche la
+« bugs » n'étaient qu'un binaire périmé : c'est pour ça que les Réglages affichent la
 date et le commit du build (`BuildStamp`, `+` si l'arbre était modifié).
 
-**Démarrage automatique** : un `LaunchAgent`, activé depuis le menu de l'app et
+**Démarrage automatique** : un `LaunchAgent`, activé depuis les Réglages et
 seulement de là. `SMAppService` exige une vraie signature, la signature ad-hoc
 n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
+**Le plist porte `ProcessType` `Interactive`** : sans lui, launchd lance l'app
+en daemon bridé (CPU et disque), et le panneau saccadait après chaque
+redémarrage alors qu'il était fluide lancé depuis Spotlight (2026-12-10).
+Un plist périmé est réécrit au lancement (`refreshIfEnabled`).
 
 ## Conventions
 
@@ -338,8 +371,10 @@ n'en est pas une. Ne jamais lancer une seconde instance sur la vraie base.
   à côte sur les mêmes données, une seule variable à la fois. Les perdantes
   sont supprimées le jour du choix.
 - **Ne pas reproposer** ce qu'Arthur a écarté : la PlayStation, les graphiques
-  en colonnes, les objectifs quotidiens, la direction « verre », le rail unique
-  de la chronologie, la découverte réseau de la télé, l'app iOS.
+  en colonnes, les objectifs quotidiens, la direction « verre » en sombre et le
+  verre presque transparent en clair, le rail unique
+  de la chronologie, la découverte réseau de la télé, l'app iOS, un geste ou
+  un aperçu pour ouvrir la fenêtre depuis le bord.
 
 ## Références
 

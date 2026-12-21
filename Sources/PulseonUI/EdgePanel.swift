@@ -25,6 +25,10 @@ public final class EdgeDockState {
     public var isOpen = false
     /// Le curseur est sur la languette : elle s'allume avant de s'ouvrir.
     public var isArmed = false
+    /// Quelque chose n'est pas mesuré (collecte suspendue ou en panne). Depuis
+    /// que la barre de menu est partie, la languette est le seul signe
+    /// toujours visible : elle passe en pointillé, la forme de l'inconnu.
+    public var needsAttention = false
     public init() {}
 }
 
@@ -47,6 +51,7 @@ public struct EdgeDock<Content: View>: View {
         let open = state.isOpen
         let size = open ? EdgePanelMetrics.card : EdgePanelMetrics.tab
         let radius: CGFloat = open ? 22 : 2
+        let dashed = !open && !state.isArmed && state.needsAttention
 
         ZStack(alignment: .trailing) {
             // La lueur est portée par une forme à part, *derrière* : posée sur
@@ -58,8 +63,28 @@ public struct EdgeDock<Content: View>: View {
                 .opacity(max(palette.glow, 0.3))
                 .frame(width: size.width, height: size.height)
 
+            // **Une seule forme, jamais un `if`** : un `if` remplace une vue
+            // par une autre, et SwiftUI les fond l'une dans l'autre — la
+            // languette allumée s'effaçait sur place pendant que le fond
+            // apparaissait déjà grand, un flash blanc-bleu à chaque ouverture
+            // (2026-12-09). Ici la forme grandit et change de teinte d'un seul
+            // mouvement ; le fond et le pointillé ne sont que des calques
+            // posés dessus, dont seule l'opacité change.
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(open ? palette.ground : (state.isArmed ? palette.accentSoft : palette.ink.opacity(0.55)))
+                .fill(open ? palette.ground
+                      : state.isArmed ? palette.accentSoft
+                      : dashed ? Color.clear : palette.ink.opacity(0.55))
+                .overlay {
+                    PulseonGround(RoundedRectangle(cornerRadius: radius, style: .continuous), palette: palette)
+                        .opacity(open ? 1 : 0)
+                }
+                .overlay {
+                    // Le même trait, découpé : un contour pointillé sur une
+                    // forme de quelques points de large se lisait en double.
+                    VerticalLine()
+                        .stroke(palette.ink.opacity(0.55), style: StrokeStyle(lineWidth: size.width, dash: [7, 5]))
+                        .opacity(dashed ? 1 : 0)
+                }
                 .overlay {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(
@@ -83,12 +108,18 @@ public struct EdgeDock<Content: View>: View {
                 content()
                     .frame(width: EdgePanelMetrics.card.width, height: EdgePanelMetrics.card.height)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+                    .transition(.asymmetric(
+                        insertion: .opacity.animation(.easeOut(duration: 0.12)),
+                        // En sortant, le contenu est rogné par la carte qui
+                        // rétrécit, au lieu d'en déborder le temps de son fondu.
+                        removal: .modifier(active: Collapse(progress: 0), identity: Collapse(progress: 1))
+                            .combined(with: .opacity)
+                            .animation(EdgeDockMotion.close)))
             }
         }
         .padding(.trailing, EdgePanelMetrics.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: open)
+        .animation(open ? EdgeDockMotion.open : EdgeDockMotion.close, value: open)
         .animation(.easeOut(duration: 0.15), value: state.isArmed)
     }
 }
@@ -98,12 +129,16 @@ public struct EdgeDock<Content: View>: View {
 public struct EdgePanel: View {
     private let day: DayPresentation
     private let palette: PulseonPalette
+    /// Ce qui ne va pas, dit en toutes lettres : la languette en pointillé
+    /// annonce un problème, le panneau le nomme.
+    private let notice: String?
     @Environment(\.pulseonMotion) private var motion
     @State private var shown = false
 
-    public init(day: DayPresentation, palette: PulseonPalette) {
+    public init(day: DayPresentation, palette: PulseonPalette, notice: String? = nil) {
         self.day = day
         self.palette = palette
+        self.notice = notice
     }
 
     private static let recent: TimeInterval = 60
@@ -125,6 +160,13 @@ public struct EdgePanel: View {
             Rectangle().fill(palette.hairline).frame(height: 1).padding(.top, 14)
                 .scaleEffect(x: live ? 1 : 0, anchor: .trailing)
                 .animation(.easeOut(duration: 0.4).delay(0.05), value: live)
+
+            if let notice {
+                Text(notice).font(.system(size: 12, weight: .medium)).foregroundStyle(palette.ink)
+                    .lineLimit(2)
+                    .padding(.top, 10)
+                    .rise(live, rank: 0)
+            }
 
             AnimatedReadout(
                 total: live && day.digest.hasMeasuredSource ? day.digest.coveredTotal : 0,
@@ -242,5 +284,47 @@ private extension View {
         opacity(shown ? 1 : 0)
             .offset(x: shown ? 0 : 14)
             .animation(.spring(response: 0.38, dampingFraction: 0.85).delay(0.06 + Double(rank) * 0.04), value: shown)
+    }
+}
+
+/// Un trait vertical au milieu du cadre : la languette, quand on la découpe.
+private struct VerticalLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        }
+    }
+}
+
+/// Les deux mouvements du panneau, qui ne se ressemblent pas exprès.
+enum EdgeDockMotion {
+    /// L'ouverture rebondit d'un rien : le panneau *sort* de la languette.
+    static let open = Animation.spring(response: 0.42, dampingFraction: 0.8)
+    /// La fermeture ne rebondit pas (amortissement critique) : un rebond sur
+    /// une languette de 4 points la faisait trembler en arrivant. Plus courte
+    /// que l'ouverture, et finie avant que la fenêtre ne rapetisse
+    /// (`EdgeReveal.settle`, 0,45 s).
+    static let close = Animation.spring(response: 0.3, dampingFraction: 1)
+}
+
+/// Rogne le contenu à la taille de la carte qui se referme, depuis le bord
+/// droit : à 1 la carte entière, à 0 la languette.
+private struct Collapse: ViewModifier, Animatable {
+    var progress: CGFloat
+    // `nonisolated`, comme `AnimatedReadout` : SwiftUI interpole depuis son
+    // propre moteur.
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let card = EdgePanelMetrics.card, tab = EdgePanelMetrics.tab
+        content.mask(alignment: .trailing) {
+            RoundedRectangle(cornerRadius: 2 + 20 * progress, style: .continuous)
+                .frame(width: tab.width + (card.width - tab.width) * progress,
+                       height: tab.height + (card.height - tab.height) * progress)
+        }
     }
 }
