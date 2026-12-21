@@ -9,16 +9,19 @@ import SwiftUI
 /// la porte à un second collecteur.
 @MainActor private let collectionLock = InstanceLock()
 
-/// Agent en barre de menu. Il n'a pas de fenêtre principale : la collecte
-/// doit tourner en continu, indépendamment de toute fenêtre ouverte, et
-/// c'est ce qui remplace le trio script + venv + launchd de la v1.
+/// Un agent sans barre de menu : Pulseon vit au bord droit de l'écran.
+///
+/// **La barre de menu est partie le 2026-12-09**, à la demande d'Arthur : pas
+/// de « pollution visuelle en haut ». Ce qu'elle portait est passé dans
+/// l'écran Réglages, et ses deux rôles d'alerte dans la languette (pointillé
+/// quand rien n'est mesuré) et le panneau (la phrase qui le dit).
+///
+/// Trois chemins mènent à la fenêtre : un clic ou un balayage vers la gauche
+/// sur le panneau du bord, et relancer l'app (Finder, Spotlight) — le filet,
+/// si le bord devenait inaccessible.
 @main
 struct PulseonApp: App {
-    // Déclaré sans valeur initiale, et c'est volontaire : l'expression par
-    // défaut d'un `@State` est évaluée **avant** le corps d'`init`, donc un
-    // `= CollectionEngine()` ici ouvrirait la base et lancerait la collecte
-    // avant même le contrôle d'instance unique juste en dessous.
-    @State private var engine: CollectionEngine
+    @NSApplicationDelegateAdaptor(AgentDelegate.self) private var delegate
 
     init() {
         // Un seul Pulseon écrit dans la base. Deux se sont partagé la même le
@@ -26,8 +29,9 @@ struct PulseonApp: App {
         // main — et la journée affichait 51 h au lieu de 2 h. Voir
         // `InstanceLock` pour le détail du dégât.
         //
-        // Le second part sans rien dire : c'est un agent, il n'a pas de fenêtre
-        // où s'expliquer, et celui qui tient déjà le verrou mesure très bien.
+        // Le second part sans rien dire : celui qui tient déjà le verrou mesure
+        // très bien. Un double-clic sur l'app qui tourne n'arrive pas ici :
+        // macOS réveille l'instance en place, qui ouvre sa fenêtre.
         // `exit` et pas `NSApp.terminate` — AppKit n'a pas fini de démarrer.
         guard collectionLock.acquire() else {
             FileHandle.standardError.write(
@@ -42,82 +46,104 @@ struct PulseonApp: App {
         // pouvoir s'arrêter en fermant une fenêtre.
         DockPresence.shared.start()
 
-        _engine = State(wrappedValue: CollectionEngine())
+        Agent.shared.engine = CollectionEngine()
     }
 
+    /// SwiftUI exige une scène ; celle-ci ne s'ouvre jamais, et son entrée de
+    /// menu ⌘, est retirée — les réglages sont un écran de la fenêtre.
     var body: some Scene {
-        MenuBarExtra {
-            MenuContent(engine: engine)
-        } label: {
-            MenuBarLabel(engine: engine)
-        }
-        .menuBarExtraStyle(.menu)
-        .modelContainer(engine.container)
-
-        // La fenêtre du dashboard. Elle n'existe que si on l'ouvre : l'app
-        // reste un agent, et la collecte n'a jamais dépendu d'une fenêtre.
-        Window("Pulseon", id: DashboardWindow.id) {
-            DashboardWindow(browser: engine.browser, periods: engine.periods)
-        }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
-        .modelContainer(engine.container)
+        Settings { EmptyView() }
+            .commands { CommandGroup(replacing: .appSettings) {} }
     }
 }
 
-/// Le libellé de la barre de menu : l'icône et le total du jour.
-///
-/// **Une vue à part, et c'est une correction de performance mesurée.** Le
-/// libellé était écrit directement dans le corps de `PulseonApp`, qui lisait
-/// donc `engine.menuBarTitle` — une valeur qui change **chaque seconde**. À
-/// chaque changement, SwiftUI réévaluait tout le corps de l'app :
-/// `MenuBarExtra`, mais aussi la scène `Window` du dashboard et ses deux
-/// `.modelContainer`, alors même qu'aucune fenêtre n'est ouverte.
-///
-/// Coût relevé sur l'app installée, agent seul, aucune fenêtre : **6,4 % d'un
-/// cœur en continu**, contre 0,38 % le titre gelé — et 1,4 % pour ce même geste
-/// dans une sonde minimale. On payait donc quatre fois le prix du compteur.
-///
-/// Ici, seule cette vue-ci dépend du titre : le graphe de scènes n'est plus
-/// reconstruit. **Même leçon que le halo du fond : isoler ce qui change.**
-///
-/// `Label(_:systemImage:)` ne convient pas, et ça a été vu à l'exécution : le
-/// libellé d'un `MenuBarExtra` est traité comme une icône de barre de menu,
-/// donc le texte est silencieusement jeté et le total n'apparaît qu'en ouvrant
-/// le menu. Un `Text` qui *interpole* l'image garde les deux, parce que tout
-/// est alors un seul texte aux yeux du système.
-private struct MenuBarLabel: View {
-    let engine: CollectionEngine
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Text("\(Image(systemName: engine.menuBarSymbol)) \(engine.menuBarTitle)")
-            // Le libellé vit aussi longtemps que l'agent : c'est le seul
-            // endroit toujours présent qui tienne `openWindow`.
-            .onAppear { installEdge() }
+/// Ce que SwiftUI ne donne pas à un agent sans scène : savoir qu'on l'a
+/// relancé.
+@MainActor
+final class AgentDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Agent.shared.installEdge()
+        // Lancé à la main, l'app ouvre sa fenêtre : sans barre de menu, rien
+        // d'autre ne dirait qu'elle a démarré. Lancée par le `LaunchAgent` à
+        // l'ouverture de session, elle n'a reçu aucun Apple Event et reste au
+        // bord, sans rien ouvrir.
+        if NSAppleEventManager.shared().currentAppleEvent?.eventID == AEEventID(kAEOpenApplication) {
+            Agent.shared.showDashboard()
+        }
     }
 
-    private func installEdge() {
-        guard edgeReveal == nil else { return }
-        let engine = engine
-        let openWindow = openWindow
+    /// Un double-clic sur l'app qui tourne déjà : la fenêtre.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        Agent.shared.showDashboard()
+        return false
+    }
+}
+
+/// L'agent : le moteur, le bord de l'écran et la fenêtre. Tenu pour toute la
+/// vie du processus.
+@MainActor
+final class Agent {
+    static let shared = Agent()
+
+    var engine: CollectionEngine!
+    private var edge: EdgeReveal?
+    private var dashboard: NSWindow?
+
+    func installEdge() {
+        guard edge == nil else { return }
+        let engine = engine!
         let reveal = EdgeReveal { state in
-            EdgeRoot(state: state, engine: engine) {
-                edgeReveal?.close()
-                engine.browser.goToToday()
-                DockPresence.shared.prepareForWindow()
-                openWindow(id: DashboardWindow.id)
-                NSApplication.shared.activate(ignoringOtherApps: true)
-            }
+            EdgeRoot(state: state, engine: engine) { Agent.shared.showDashboard() }
         }
+        reveal.onSwipeOpen = { Agent.shared.showDashboard() }
         reveal.start()
-        edgeReveal = reveal
+        edge = reveal
+    }
+
+    /// Ouvre la fenêtre sur la journée, ou la ramène devant si elle l'est déjà.
+    func showDashboard() {
+        edge?.close()
+        if let dashboard, dashboard.isVisible {
+            NSApp.activate(ignoringOtherApps: true)
+            dashboard.makeKeyAndOrderFront(nil)
+            return
+        }
+        engine.browser.goToToday()
+        // Devenir une vraie app *avant* d'ouvrir, sinon la fenêtre apparaît un
+        // instant sans sa barre de menus. Voir `DockPresence`.
+        DockPresence.shared.prepareForWindow()
+        // Une fenêtre neuve à chaque ouverture : l'écran de lancement se joue
+        // à l'ouverture, et une vue réutilisée aurait gardé son état d'avant.
+        let window = makeWindow()
+        dashboard = window
+        window.center()
+        // Sans ça la fenêtre s'ouvre derrière : un agent n'est pas l'app active.
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// La fenêtre, faite à la main plutôt qu'en scène SwiftUI : une scène ne
+    /// s'ouvre que depuis une vue vivante (`openWindow`), et sans barre de
+    /// menu il n'y en a plus aucune quand la fenêtre est fermée.
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: CGRect(origin: .zero, size: CompactWindow.size),
+            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        window.title = "Pulseon"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.collectionBehavior = [.fullScreenNone]
+        window.isReleasedWhenClosed = false
+        // Transparente : c'est `PulseonGround` qui peint, du verre en clair.
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        let host = NSHostingView(rootView: DashboardWindow(engine: engine))
+        host.sizingOptions = []
+        window.contentView = host
+        return window
     }
 }
-
-/// Tenu pour toute la vie du processus : la bande du bord doit survivre à
-/// toute vue qui l'a installée.
-@MainActor private var edgeReveal: EdgeReveal?
 
 /// La languette et son panneau. La journée n'est lue que panneau ouvert :
 /// au repos, rien ici ne dépend du tick de la seconde.
@@ -129,14 +155,18 @@ private struct EdgeRoot: View {
 
     var body: some View {
         let palette = PulseonTheme.palette(for: scheme)
+        let settings = engine.settings
         EdgeDock(state: state, palette: palette) {
             if let day = engine.todayPresentation() {
-                EdgePanel(day: day, palette: palette)
+                EdgePanel(day: day, palette: palette, notice: settings.notice)
                     .environment(\.appIcons, engine.browser.appIcons)
                     .environment(\.pulseonMotion, true)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onOpen)
             }
+        }
+        .onChange(of: settings.needsAttention, initial: true) { _, attention in
+            state.needsAttention = attention
         }
     }
 }
@@ -144,10 +174,10 @@ private struct EdgeRoot: View {
 /// La fenêtre du dashboard, et rien d'autre : elle relit la journée à
 /// l'ouverture et chaque minute, puis laisse `CompactDay` dessiner.
 private struct DashboardWindow: View {
-    static let id = "dashboard"
+    let engine: CollectionEngine
 
-    let browser: DayBrowser
-    let periods: PeriodBrowser
+    private var browser: DayBrowser { engine.browser }
+    private var periods: PeriodBrowser { engine.periods }
 
     /// L'écran affiché. Un `@State` et non un réglage persistant : rouvrir
     /// Pulseon doit montrer la journée, qui est la question à laquelle l'app
@@ -174,7 +204,7 @@ private struct DashboardWindow: View {
     /// La journée en cours grandit pendant qu'on la regarde. Une minute suffit
     /// — un bloc d'une minute fait moins d'un point de large sur 24 h, donc
     /// rafraîchir plus vite ne changerait rien à ce qu'on voit. Ici, à la
-    /// différence de la barre de menu, ce sont de vraies lectures de base.
+    /// différence du panneau du bord, ce sont de vraies lectures de base.
     private let refresh = Timer.publish(every: 60, tolerance: 15, on: .main, in: .common)
         .autoconnect()
 
@@ -230,6 +260,9 @@ private struct DashboardWindow: View {
                     }
                     .id(browser.dayStart)
                     .transition(direction.transition)
+                case .settings:
+                    CompactSettings(snapshot: engine.settings, actions: settingsActions, palette: palette)
+                        .transition(direction.transition)
                 }
             }
             .frame(width: CompactWindow.size.width, height: CompactWindow.size.height)
@@ -267,10 +300,6 @@ private struct DashboardWindow: View {
         // ça, la fenêtre mesurait 720 + 28 points, une bande vide en haut.
         // L'en-tête est dessiné pour accueillir les feux de la fenêtre.
         .ignoresSafeArea()
-        // La fenêtre elle-même est transparente : c'est `PulseonGround` qui
-        // peint, du verre en clair. Sans ça, le fond opaque de la fenêtre
-        // passait derrière le verre et il n'y avait plus rien à voir à travers.
-        .modifier(TransparentWindow())
         // **Le mouvement n'est allumé qu'ici.** Partout ailleurs — previews,
         // rendus hors écran — les vues se dessinent complètes. Voir
         // `PulseonMotion`.
@@ -283,12 +312,28 @@ private struct DashboardWindow: View {
     }
 
     /// Navigue, en retenant le sens pour la transition.
-    private var headerTitle: String {
+    /// Nil sur les réglages : rien à parcourir, l'en-tête n'a pas de flèches.
+    private var headerTitle: String? {
         switch screen {
         case .day, .timeline: Self.headerDate.string(from: browser.dayStart)
         case .week:
             if case .loaded(let period) = periods.load { period.title } else { "Semaine" }
+        case .settings: nil
         }
+    }
+
+    private var settingsActions: SettingsActions {
+        let engine = engine
+        return SettingsActions(
+            toggleCollecting: { engine.isCollecting ? engine.stop() : engine.start() },
+            setLaunchAtLogin: { engine.setLaunchAtLogin($0) },
+            exportCSV: { engine.export(.csv) },
+            exportJSON: { engine.export(.json) },
+            quit: {
+                engine.stop()
+                NSApplication.shared.terminate(nil)
+            }
+        )
     }
 
     /// Une lecture qui échoue se dit, au lieu de passer pour une journée vide.
@@ -312,7 +357,7 @@ private struct DashboardWindow: View {
     /// Les raccourcis clavier.
     ///
     /// Des boutons cachés plutôt qu'un `.commands` : la fenêtre appartient à un
-    /// agent en barre de menu, dont la barre de menus n'existe que le temps
+    /// agent, dont la barre de menus n'existe que le temps
     /// d'une fenêtre ouverte (voir `DockPresence`). Un raccourci porté par la
     /// vue vit exactement aussi longtemps que la fenêtre qu'il pilote.
     ///
@@ -326,6 +371,8 @@ private struct DashboardWindow: View {
             Button("") { screen = .day }.keyboardShortcut("1", modifiers: .command)
             Button("") { screen = .week }.keyboardShortcut("2", modifiers: .command)
             Button("") { screen = .timeline }.keyboardShortcut("3", modifiers: .command)
+            Button("") { screen = .settings }.keyboardShortcut("4", modifiers: .command)
+            Button("") { screen = .settings }.keyboardShortcut(",", modifiers: .command)
             Button("") { goToStart() }.keyboardShortcut("t", modifiers: .command)
         }
         .opacity(0)
@@ -338,6 +385,7 @@ private struct DashboardWindow: View {
         switch screen {
         case .day, .timeline: navigate(.forward, browser.goToToday)
         case .week: navigate(.forward, periods.goToCurrentWeek)
+        case .settings: break
         }
     }
 
@@ -345,6 +393,7 @@ private struct DashboardWindow: View {
         switch screen {
         case .day, .timeline: navigate(.backward, browser.goToPreviousDay)
         case .week: navigate(.backward, periods.goToPreviousWeek)
+        case .settings: break
         }
     }
 
@@ -356,6 +405,7 @@ private struct DashboardWindow: View {
         case .week:
             guard periods.canGoForward else { return }
             navigate(.forward, periods.goToNextWeek)
+        case .settings: break
         }
     }
 
@@ -363,116 +413,7 @@ private struct DashboardWindow: View {
         switch screen {
         case .day, .timeline: browser.reload()
         case .week: periods.reload()
-        }
-    }
-}
-
-private struct MenuContent: View {
-    let engine: CollectionEngine
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        // On lit la journée déjà relue par le moteur, sans relancer de requête
-        // à chaque ouverture du menu : elle date d'une minute au plus.
-        let digest = engine.today
-
-        if let failure = engine.failure {
-            Text("⚠︎ Rien n'est enregistré — \(failure)")
-        }
-
-        if let digest {
-            Text("Aujourd'hui — \(format(digest.coveredTotal)) devant un écran")
-
-            ForEach(digest.lanes.filter(\.isConnected), id: \.device) { lane in
-                Text("\(lane.device.label) · \(format(lane.total))")
-            }
-        } else {
-            // Pas « 0 min » : on ne sait pas, et le dire est plus honnête.
-            Text("⚠︎ Lecture impossible — \(engine.readFailure ?? "raison inconnue")")
-        }
-
-        // Injoignable n'est pas éteinte : le dire évite de croire à une soirée
-        // sans télé alors qu'on n'en sait rien.
-        if engine.tvIsUnreachable {
-            Text("⚠︎ TV injoignable — état inconnu")
-        }
-
-        Divider()
-
-        Button("Ouvrir la journée") {
-            engine.browser.goToToday()
-            // Devenir une vraie app *avant* d'ouvrir, sinon la fenêtre apparaît
-            // un instant sans sa barre de menus. Voir `DockPresence`.
-            DockPresence.shared.prepareForWindow()
-            openWindow(id: DashboardWindow.id)
-            // Sans ça la fenêtre s'ouvre derrière : une app en barre de menu
-            // n'est pas active au moment du clic.
-            NSApplication.shared.activate(ignoringOtherApps: true)
-        }
-        .keyboardShortcut("j")
-
-        Divider()
-
-        Button("Exporter en CSV…") { engine.export(.csv) }
-        Button("Exporter en JSON…") { engine.export(.json) }
-        if let lastExport = engine.lastExport {
-            Text(lastExport)
-        }
-
-        Divider()
-
-        Button(engine.isCollecting ? "Suspendre la collecte" : "Reprendre la collecte") {
-            engine.isCollecting ? engine.stop() : engine.start()
-        }
-
-        launchAtLoginItem
-
-        Button("Quitter Pulseon") {
-            engine.stop()
-            NSApplication.shared.terminate(nil)
-        }
-        .keyboardShortcut("q")
-
-        Divider()
-
-        // **De quand date ce qui tourne.** Deux fois, une app périmée dans
-        // /Applications a fait passer du travail réel pour des bugs : rien ne
-        // distinguait « le correctif ne marche pas » de « le correctif n'est
-        // pas là ». Cette ligne répond sans rien lancer. Voir `BuildStamp`.
-        //
-        // En dernière position et sans action : c'est une information de
-        // diagnostic, pas une commande, et elle ne doit pas se disputer la
-        // place avec ce dont on se sert tous les jours.
-        Text(BuildStamp.current)
-    }
-
-    /// Le menu dit toujours la vérité sur l'état réel du système : si l'app
-    /// tourne hors bundle, on l'annonce au lieu d'afficher une case à cocher
-    /// qui ne cocherait rien.
-    @ViewBuilder
-    private var launchAtLoginItem: some View {
-        switch engine.launchAtLogin {
-        case .unavailable:
-            Text("Démarrage auto — installe Pulseon dans Applications")
-        case .enabled:
-            Button("✓ Lancer au démarrage") { engine.setLaunchAtLogin(false) }
-        case .disabled:
-            Button("Lancer au démarrage") { engine.setLaunchAtLogin(true) }
-        }
-    }
-
-    private func format(_ seconds: TimeInterval) -> String {
-        DurationFormat.long(seconds)
-    }
-}
-
-/// Retire le fond que macOS peint sous le contenu d'une fenêtre.
-private struct TransparentWindow: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(macOS 15, *) {
-            content.containerBackground(.clear, for: .window)
-        } else {
-            content
+        case .settings: break
         }
     }
 }

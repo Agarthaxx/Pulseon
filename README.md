@@ -255,7 +255,7 @@ PulseonMacKit  2 885 l.  Le macOS : collecteurs, persistance SwiftData, sondes r
 PulseonMac       462 l.  Le point d'entrée et rien d'autre.
 ```
 
-L'app **est** le collecteur : un agent de barre de menu qui tourne en continu, sans fenêtre
+L'app **est** le collecteur : un agent au bord droit de l'écran qui tourne en continu, sans fenêtre
 ouverte. C'est la règle fondatrice — la mesure ne doit jamais dépendre d'une fenêtre. Et rien
 ne sort de ma machine : l'API de la télé est locale, les icônes viennent du disque, aucun
 tiers n'est appelé.
@@ -298,8 +298,9 @@ open /Applications/Pulseon.app
 ```
 
 Le script compile, assemble le bundle, pose l'icône et signe en ad-hoc. Pulseon se loge dans
-la barre de menu — pas dans le Dock — et se met à compter ton Mac immédiatement, sans aucune
-permission à accorder. Le démarrage à l'ouverture de session s'active depuis son menu, et
+un trait au bord droit de l'écran — ni barre de menu, ni Dock — et se met à compter ton Mac
+immédiatement, sans aucune permission à accorder. Le démarrage à l'ouverture de session s'active
+depuis ses Réglages, et
 **seulement** depuis là : l'ajouter en plus dans Réglages Système lance deux collecteurs en
 parallèle, je l'ai payé une fois.
 
@@ -313,4 +314,4 @@ Deux choses à savoir avant de te lancer :
   qu'un réglage à lui donner, et c'est de loin la source la plus simple à adapter.
 
 Tes données restent chez toi : la base vit dans `~/Library/Application Support/Pulseon/`, et
-tu peux tout ressortir en CSV ou en JSON depuis le menu de l'app.
+tu peux tout ressortir en CSV ou en JSON depuis ses Réglages.
