@@ -108,12 +108,18 @@ public struct EdgeDock<Content: View>: View {
                 content()
                     .frame(width: EdgePanelMetrics.card.width, height: EdgePanelMetrics.card.height)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+                    .transition(.asymmetric(
+                        insertion: .opacity.animation(.easeOut(duration: 0.12)),
+                        // En sortant, le contenu est rogné par la carte qui
+                        // rétrécit, au lieu d'en déborder le temps de son fondu.
+                        removal: .modifier(active: Collapse(progress: 0), identity: Collapse(progress: 1))
+                            .combined(with: .opacity)
+                            .animation(EdgeDockMotion.close)))
             }
         }
         .padding(.trailing, EdgePanelMetrics.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: open)
+        .animation(open ? EdgeDockMotion.open : EdgeDockMotion.close, value: open)
         .animation(.easeOut(duration: 0.15), value: state.isArmed)
     }
 }
@@ -287,6 +293,38 @@ private struct VerticalLine: Shape {
         Path { path in
             path.move(to: CGPoint(x: rect.midX, y: rect.minY))
             path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        }
+    }
+}
+
+/// Les deux mouvements du panneau, qui ne se ressemblent pas exprès.
+enum EdgeDockMotion {
+    /// L'ouverture rebondit d'un rien : le panneau *sort* de la languette.
+    static let open = Animation.spring(response: 0.42, dampingFraction: 0.8)
+    /// La fermeture ne rebondit pas (amortissement critique) : un rebond sur
+    /// une languette de 4 points la faisait trembler en arrivant. Plus courte
+    /// que l'ouverture, et finie avant que la fenêtre ne rapetisse
+    /// (`EdgeReveal.settle`, 0,45 s).
+    static let close = Animation.spring(response: 0.3, dampingFraction: 1)
+}
+
+/// Rogne le contenu à la taille de la carte qui se referme, depuis le bord
+/// droit : à 1 la carte entière, à 0 la languette.
+private struct Collapse: ViewModifier, Animatable {
+    var progress: CGFloat
+    // `nonisolated`, comme `AnimatedReadout` : SwiftUI interpole depuis son
+    // propre moteur.
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let card = EdgePanelMetrics.card, tab = EdgePanelMetrics.tab
+        content.mask(alignment: .trailing) {
+            RoundedRectangle(cornerRadius: 2 + 20 * progress, style: .continuous)
+                .frame(width: tab.width + (card.width - tab.width) * progress,
+                       height: tab.height + (card.height - tab.height) * progress)
         }
     }
 }
