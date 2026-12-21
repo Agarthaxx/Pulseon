@@ -58,8 +58,14 @@ public struct EdgeDock<Content: View>: View {
                 .opacity(max(palette.glow, 0.3))
                 .frame(width: size.width, height: size.height)
 
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(open ? palette.ground : (state.isArmed ? palette.accentSoft : palette.ink.opacity(0.55)))
+            Group {
+                if open {
+                    PulseonGround(RoundedRectangle(cornerRadius: radius, style: .continuous), palette: palette)
+                } else {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(state.isArmed ? palette.accentSoft : palette.ink.opacity(0.55))
+                }
+            }
                 .overlay {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(
